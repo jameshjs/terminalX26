@@ -53,7 +53,7 @@ export default function VoiceDock({ project, update, onLoadDemo }) {
 
   const run = useCallback(async (utterance) => {
     const said = utterance.trim();
-    if (!said) { setState("idle"); return; }
+    if (!said) { setHeard(""); setReply("I didn't hear anything. Hold ⌥ Option the whole time you're speaking."); setState("idle"); return; }
     setHeard(said);
     setState("thinking");
     try {

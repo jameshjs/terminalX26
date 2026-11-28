@@ -132,6 +132,16 @@ def rule_parse(text: str, today: date | None = None) -> list[dict[str, Any]]:
     for clause in _clauses(raw):
         c = clause.lower()
 
+        is_question = bool(re.match(r"(who|which|what|when|where|why|how|is|are|does|do|can|will|should)\b", c)) or clause.strip().endswith("?")
+
+        # "change the name to X", "rename it to X", "call it X"
+        m = re.search(r"\b(?:change|set|update|switch|rename)\s+(?:the\s+)?(?:organi[sz]ation(?:'s)?\s+|org\s+|event\s+|club\s+)?(?:name\s+|it\s+)?(?:to|as)\s+(.+)|\bcall (?:it|us|the event)\s+(.+)", clause, re.I)
+        if m:
+            name = (m.group(1) or m.group(2)).strip(" .")
+            if name and not _ITEM_RE.search(name.lower()):
+                org["name"] = name[:1].upper() + name[1:]
+                continue
+
         # organisation name: "merch for X", "organisation is X", "we're X", "this is for X"
         m = re.search(r"\b(?:organi[sz]ation(?: name)? is|org is|club is|we are|we're|it's for|this is for|"
                       r"(?:set up|plan|planning|make|making|do|doing) (?:the )?(?:merch|swag|an event|event) for)\s+(?:the\s+)?(.+)", clause, re.I)
@@ -176,6 +186,8 @@ def rule_parse(text: str, today: date | None = None) -> list[dict[str, Any]]:
             continue
 
         # suppliers / plans
+        if is_question and re.search(r"who (makes|prints)|when\b.*\border|deadline|order by", c):
+            continue  # answered by converse()
         wants_plan = re.search(r"\b(supplier|suppliers|vendor|vendors|price|prices|pricing|quote|quotes|cost|costs|how much|"
                                r"cheapest|best value|fastest|safest|one stop|one-stop|one vendor|single supplier|fewest)\b", c)
         if wants_plan and not _ITEM_RE.search(c):
@@ -199,7 +211,7 @@ def rule_parse(text: str, today: date | None = None) -> list[dict[str, Any]]:
             mode = "remove"
         elif re.search(r"\b(add|get|order|want|need|include|make|throw in|give)\b", c):
             mode = "add"
-        for im in _ITEM_RE.finditer(c):
+        for im in ([] if is_question else _ITEM_RE.finditer(c)):
             item = ITEM_WORDS[im.group(1)]
             if mode == "remove":
                 actions.append({"action": "remove_merch", "args": {"item": item}})
@@ -281,6 +293,60 @@ async def gemini_parse(text: str) -> list[dict[str, Any]] | None:
     return None
 
 
+# ---------------------------------------------------------------- questions and small talk
+
+def _plan_now() -> dict[str, Any] | None:
+    """Price the current project quietly (no page changes) to answer questions about it."""
+    try:
+        _, ops = event_plan.find_suppliers("")
+        result = next(o["value"] for o in ops if o.get("path") == ["suppliers", "plan"])
+        strategy = event_plan.snapshot()["suppliers"].get("strategy") or "best_value"
+        return next((p for p in result["plans"] if p["strategy"] == strategy), result["plans"][0]) if result["plans"] else None
+    except (ValueError, StopIteration, KeyError):
+        return None
+
+
+def converse(text: str) -> str:
+    """Answer questions about the plan, help and small talk. Never one fixed line."""
+    t = text.lower().strip(" ?.!")
+    org = event_plan.snapshot()["org"]
+    name = org.get("name") or "your event"
+    if re.search(r"\b(hi|hey|hello|yo|good (morning|afternoon|evening))\b", t) or "can you hear" in t:
+        return f"Hi! I can hear you. We're planning merch for {name}. Try “add 300 t-shirts” or “find suppliers”."
+    if re.search(r"what can you do|help|how does this work|what do i say|commands", t):
+        return ("I can set up the event (“we're a hackathon for 300 builders on December 19”), add or drop merch "
+                "(“add 600 navy t-shirts”, “drop the mugs”), find and compare suppliers (“which plan is cheapest”), "
+                "and move around (“show me the posters”).")
+    m = _ITEM_RE.search(t)
+    if m and re.search(r"how many|quantity|how much .* (of|for)", t):
+        item = ITEM_WORDS[m.group(1)]
+        snap = event_plan.snapshot()
+        if item not in snap["ideas"]["selected"]:
+            return f"{event_plan.CATALOG[item]}s aren't in the order yet. Say “add {event_plan.CATALOG[item].lower()}s” to add them."
+        return f"{event_plan._qty(item)} {event_plan.CATALOG[item].lower()}s."
+    plan = None
+    if re.search(r"cheapest|which supplier|who (makes|prints)|when\b.*\border|deadline|order by|"
+                 r"total|cost|budget left|how much|over budget|under budget|arrive|deliver", t):
+        plan = _plan_now()
+        if not plan:
+            return "I can't price it yet. I need the event date and at least one item, like t-shirts or stickers."
+        s = plan["summary"]
+        if re.search(r"\bwhen\b|deadline|order by", t):
+            first = min(plan["lines"], key=lambda l: l["order_by"])
+            return (f"The first deadline is {event_plan._day(first['order_by'])}, for {first['vendor']}. "
+                    f"Everything is in hand by {event_plan._day(s['all_arrive_by'])}.")
+        if re.search(r"which supplier|who (makes|prints)", t):
+            return " ".join(f"{event_plan.CATALOG.get(l['item_type'], l['item_type'])}s: {l['vendor']}." for l in plan["lines"])
+        left = plan.get("budget_left")
+        tail = "" if left is None else (f" That leaves ${left:,.0f}." if left >= 0 else f" That's ${-left:,.0f} over budget.")
+        return f"{plan['label']} comes to ${s['total']:,.2f} with tax.{tail}"
+    if re.search(r"\b(thanks|thank you|cool|nice|great|awesome)\b", t):
+        return "Anytime. Say “show me the posters” when you're ready to promote it."
+    heard = text.strip()
+    return (f"I heard “{heard[:80]}”, but that's not something I can do yet. "
+            f"Try “add 200 stickers”, “which plan is cheapest”, or “what can you do”.")
+
+
 # ---------------------------------------------------------------- run
 
 RUNNERS = {
@@ -305,7 +371,7 @@ async def handle(text: str) -> dict[str, Any]:
     if not actions:
         actions, parser = rule_parse(text), "rules"
     if not actions:
-        return {"reply": "Sorry, I didn't get that. Try “add 300 t-shirts” or “find suppliers”.", "ops": [], "actions": [], "parser": parser}
+        return {"reply": converse(text), "ops": [], "actions": [], "parser": parser}
 
     replies, all_ops = [], []
     for a in actions[:12]:
