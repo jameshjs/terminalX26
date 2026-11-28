@@ -1,12 +1,16 @@
 """Design step: Gemini makes custom print artwork for a merch item from the logo and brand colours.
 
-Uses the same keys as backend/ideation.py (GEMINI_API_KEY first, else the Vertex GOOGLE_API_KEY) and
-tries image models in order until one answers. Never raises: every failure becomes a fallback reply,
-so the Design step keeps showing the logo.
+Image models are Google's "Nano Banana" family. Two ways to reach them, tried in this order:
+1. ElevenLabs Image API (POST /v1/flows/image), when ELEVENLABS_API_KEY is set: billed in ElevenLabs
+   credits (Pro plan or above). Model: ELEVENLABS_IMAGE_MODEL, default gemini-3.1-flash-image.
+2. Google directly, with the same keys as backend/ideation.py (GEMINI_API_KEY first, else the Vertex
+   GOOGLE_API_KEY): image models need billing on the Google project.
+Never raises: every failure becomes a fallback reply, so the Design step keeps showing the logo.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import os
@@ -40,9 +44,9 @@ def fallback(reason: str) -> dict[str, Any]:
 
 async def generate_artwork(body: dict[str, Any]) -> dict[str, Any]:
     provider = _provider()
-    if not provider:
+    if not provider and not _elevenlabs_key():
         return fallback("not_configured")
-    name, _, api_key = provider
+    name, _, api_key = provider or ("", "", "")
 
     item = _clean(body.get("item"), 40) or "T-shirt"
     event = _clean(body.get("eventName"), 60) or "the event"
@@ -77,8 +81,78 @@ def _logo_part(body: dict[str, Any]) -> dict[str, Any] | None:
     return {"inlineData": {"mimeType": m.group(1), "data": data}} if len(data) * 3 // 4 <= MAX_LOGO_BYTES else None
 
 
+ELEVENLABS_API = "https://api.elevenlabs.io"
+ELEVENLABS_MODELS = {"gemini-2.5-flash-image", "gemini-3.1-flash-image", "gemini-3-pro-image"}
+ELEVENLABS_POLL_SECONDS, ELEVENLABS_MAX_POLLS = 2.0, 50  # docs: poll images at most every 2 s
+
+
+def _elevenlabs_key() -> str:
+    from .pipelines import reload_env
+
+    reload_env()
+    return os.environ.get("ELEVENLABS_API_KEY", "").strip()
+
+
+def _elevenlabs_model() -> str:
+    model = os.environ.get("ELEVENLABS_IMAGE_MODEL", "").strip() or "gemini-3.1-flash-image"
+    return model if model in ELEVENLABS_MODELS else "gemini-3.1-flash-image"
+
+
+async def _elevenlabs_image(api_key: str, parts: list[dict[str, Any]], label: str) -> dict[str, Any] | None:
+    """Nano Banana through the ElevenLabs Image API. Returns None on any failure so Google can take over."""
+    prompt = " ".join(p["text"] for p in parts if p.get("text"))
+    model = _elevenlabs_model()
+    body: dict[str, Any] = {"model_id": model, "prompt": prompt[:4000], "aspect_ratio": "1:1"}
+    refs = []
+    for p in parts:
+        inline = p.get("inlineData")
+        if inline and inline.get("data"):
+            refs.append({"type": "inline_base64", "content_base64": inline["data"], "mime_type": inline.get("mimeType") or "image/png"})
+    if refs:
+        body["images"] = refs[:5]
+    headers = {"xi-api-key": api_key, "Content-Type": "application/json"}
+    try:
+        async with httpx.AsyncClient(base_url=ELEVENLABS_API, timeout=httpx.Timeout(30.0, connect=10.0)) as client:
+            resp = await client.post("/v1/flows/image", headers=headers, json=body)
+            if not resp.is_success:
+                log.warning("%s: ElevenLabs %s HTTP %s: %s", label, model, resp.status_code, resp.text[:200])
+                return None
+            gen_id = resp.json().get("id")
+            if not gen_id:
+                log.warning("%s: ElevenLabs reply had no generation id", label)
+                return None
+            for _ in range(ELEVENLABS_MAX_POLLS):
+                await asyncio.sleep(ELEVENLABS_POLL_SECONDS)
+                poll = await client.get(f"/v1/flows/image/{gen_id}", headers={"xi-api-key": api_key})
+                if not poll.is_success:
+                    log.warning("%s: ElevenLabs poll HTTP %s: %s", label, poll.status_code, poll.text[:200])
+                    return None
+                data = poll.json()
+                status = str(data.get("status", "")).lower()
+                if status == "completed" and data.get("content_url"):
+                    img = await client.get(data["content_url"])
+                    img.raise_for_status()
+                    mime = (data.get("content_mime_type") or img.headers.get("content-type") or "image/png").split(";")[0]
+                    encoded = base64.b64encode(img.content).decode()
+                    return {"imageDataUrl": f"data:{mime};base64,{encoded}", "source": "gemini", "provider": "elevenlabs", "model": model}
+                if status == "failed":
+                    log.warning("%s: ElevenLabs generation failed: %s %s", label, data.get("failure_reason"), data.get("error_message"))
+                    return None
+            log.warning("%s: ElevenLabs generation %s still running after %ss", label, gen_id, int(ELEVENLABS_POLL_SECONDS * ELEVENLABS_MAX_POLLS))
+    except Exception as exc:
+        log.warning("%s: ElevenLabs error: %s", label, exc)
+    return None
+
+
 async def _generate_image(name: str, api_key: str, parts: list[dict[str, Any]], label: str) -> dict[str, Any]:
-    """Ask each image model in turn; the first image back wins. Never raises."""
+    """ElevenLabs first when its key is set, then each Google image model in turn. Never raises."""
+    eleven = _elevenlabs_key()
+    if eleven:
+        result = await _elevenlabs_image(eleven, parts, label)
+        if result:
+            return result
+        if not name:
+            return fallback("elevenlabs_failed")
     payload = {
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseModalities": ["TEXT", "IMAGE"], "temperature": 0.8},
@@ -124,9 +198,9 @@ COLOUR_WORDS = {"#ffffff": "white", "#f6f6f4": "white", "#16181c": "black", "#12
 async def generate_mockup(body: dict[str, Any]) -> dict[str, Any]:
     """A photo-real product mockup of the item in its colour with the logo printed on it."""
     provider = _provider()
-    if not provider:
+    if not provider and not _elevenlabs_key():
         return fallback("not_configured")
-    name, _, api_key = provider
+    name, _, api_key = provider or ("", "", "")
     item = _clean(body.get("item"), 40) or "T-shirt"
     area = _clean(body.get("area"), 30) or "front"
     event = _clean(body.get("eventName"), 60)
