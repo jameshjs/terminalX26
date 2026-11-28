@@ -5,6 +5,7 @@ import MerchArt, { PHOTOS, exportSvg, isDark } from "../shell/MerchArt.jsx";
 import DesignElements, { creditLine, needsCredit } from "./DesignElements.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
+import Studio from "../design/Studio.jsx";
 
 // Shrink generated artwork (often 1 MB+) so it fits in browser storage with the rest of the project.
 function shrink(dataUrl, max = 640) {
@@ -143,6 +144,7 @@ export default function DesignStep({ project, update }) {
   };
 
   return (
+    <>
     <div className="vf-studio">
       <Card title="Selected merch" className="vf-studio-list">
         <ul className="vf-pick-list">
@@ -245,5 +247,11 @@ export default function DesignStep({ project, update }) {
         {!logo && <Note>No logo yet, so this shows your initials. <a href="#/brand">Add a logo</a>.</Note>}
       </Card>
     </div>
+    {/* Ready-made designs for every item and the 3D model view (design/Studio.jsx). */}
+    <section className="vfd-studio-extra">
+      <h2>Studio: ready-made designs and 3D</h2>
+      <Studio project={project} update={update} />
+    </section>
+    </>
   );
 }

@@ -70,7 +70,24 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
     let last = null;
     try {
       // The mesh comes from Tripo. The stage shows the run step by step while it is made.
+      // A rebuild with a change: while the animation plays, Gemini works out how to show that change
+      // on this model (colour, finish, proportions). The model then comes back with it applied.
+      let decided = null;
+      if (request.previousId && request.brief && model) {
+        const palette = viewer.current?.palette(flatOps(model.changes)) || [];
+        if (palette.length) decided = quickDecision("mesh", model.id, request.brief, palette).then((d) => ({ d, palette })).catch(() => null);
+      }
       const result = await savedModelFlow({ ...request, scene }, (update) => { last = update; onRun?.(update); say(`${update.label}…`); });
+      const answer = decided ? await decided : null;
+      if (answer && answer.d.decision === "quick" && Array.isArray(answer.d.ops) && answer.d.ops.length) {
+        const summary = answer.d.summary || request.brief;
+        if (last) onRun?.({ ...last, done: true, label: "Done", marks: { ...last.marks, done: Date.now() }, url: modelUrl(model.id) });
+        last = null;
+        set({ model: { ...model, changes: [...model.changes, { summary, ops: withTolerance(answer.d.ops, answer.palette) }] } });
+        setBrief("");
+        say(`Rebuilt: ${summary}.`);
+        return;
+      }
       if (!result) { say("There is no other saved 3D model to show yet.", true); return; }
       const { id, tripoError } = result;
       const list = await refresh();
