@@ -115,6 +115,8 @@ Each step reads from one shared **Event Project** (organisation name, logo, colo
 
 Three people have fixed areas. James, Ben, and Uzair are flexible: each one takes items from the **open work** list below, writes their name next to it in this file, and pushes, so two people don't pick the same thing. `frontend/src/App.jsx` and `backend/studio_engine.py` are shared files: keep your edits there small (register your panel, add your state block) and tell the team chat when you change them.
 
+**UI:** every screen follows the look in [`design/DESIGN-BRIEF.md`](design/DESIGN-BRIEF.md), with clickable mockups in [`design/preview/`](design/preview/).
+
 ### Fixed areas
 
 | Owner | Area | What to build | Main files |
@@ -133,7 +135,7 @@ Write your name in the **Taken by** column before you start.
 | Step 1 — Ideation | Onboarding form (name, logo upload, event type, headcount, date, budget). Extract the logo colours. Gemini merch suggestions with reasons and cost bands. Custom-merch input. Pick list that feeds step 2. | `backend/ideation.py` (new), `frontend/src/steps/IdeationStep.jsx` (new) | |
 | Step 3 — Promotion | Event poster that shows the merch renders. Wayfinding poster (building, room, arrows, QR code). Event website (date, venue, schedule, merch, register). Stretch: promo reel with ElevenLabs narration. | `frontend/src/studios/PosterStudio.jsx`, `frontend/src/studios/WebsiteStudio.jsx` | |
 | Planner & voice | Update the Gemini planner prompt and offline fallback for merch and event commands. Add matching MCP tools for VoiceOS. | `backend/planner.py`, `mcp_server.py` | |
-| Demo & QA | Fix the hard-coded paths in `README.md`, add `EXA_API_KEY` and SMS keys to `.env.example`, write the demo script, record a backup video, and run rehearsals. | `README.md`, `.env.example`, `start.sh` | |
+| Demo & QA | Add `EXA_API_KEY` and SMS keys to `.env.example`, write the demo script, record a backup video, and run rehearsals. | `README.md`, `.env.example`, `start.sh` | |
 | Pitch | Pitch slides and the story for the judges. | — | |
 
 ### Hand-offs (agree on these first)
