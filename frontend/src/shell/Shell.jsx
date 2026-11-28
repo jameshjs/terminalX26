@@ -135,7 +135,7 @@ export default function Shell() {
     <div ref={vfRef} className={`vf ${route.view === "flow" ? "in-flow" : ""}`} data-theme={theme}>
       <div ref={chromeRef} className="vf-chrome">
         <header className="vf-top">
-          <a className="vf-wordmark" href="#/flow">
+          <a className="vf-wordmark" href="#/">
             <span className="vf-logo-dot" aria-hidden="true" />
             VoiceForge
           </a>
