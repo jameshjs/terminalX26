@@ -13,9 +13,12 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+import re
+import time
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -29,6 +32,9 @@ from .pipelines import (
     save_env_settings,
     synthesize_elevenlabs_speech,
 )
+from .ideation import EVENT_TYPES as MERCH_EVENT_TYPES
+from .ideation import brief_key, suggest_merch
+from .ideation import is_configured as merch_ideas_configured
 from .planner import execute_plan_steps, is_vertex_configured, plan_with_vertex_ai
 from .studio_engine import WorkspaceManager
 from . import event_plan
@@ -436,6 +442,58 @@ async def health() -> dict[str, Any]:
     return {"ok": True, "service": "VoiceForge OS", "providers": get_provider_status()}
 
 
+# ---------------------------------------------------------------- step 2: merch ideas (Gemini)
+
+
+class MerchIdeasRequest(BaseModel):
+    org: str = Field("", max_length=60)
+    event_type: str = Field("other", max_length=20)
+    headcount: int | None = Field(None, ge=1, le=100_000)
+    budget: int | None = Field(None, ge=0, le=1_000_000_000)
+    date: str = Field("", max_length=10)
+    goal: str = Field("", max_length=600)
+    brand_colours: list[str] = Field(default_factory=list, max_length=8)
+
+
+# Each uncached request is a paid Gemini call from a public page, so cap them per visitor.
+_IDEAS_WINDOW, _IDEAS_LIMIT = 600, 8
+_ideas_calls: dict[str, list[float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return (forwarded.split(",")[0].strip() if forwarded else "") or (request.client.host if request.client else "unknown")
+
+
+@app.post("/api/merch/ideas")
+async def merch_ideas(body: MerchIdeasRequest, request: Request) -> Any:
+    """Gemini's ranked merch ideas for the event. Any non-200 reply means: use the built-in rules."""
+    if not merch_ideas_configured():
+        return JSONResponse({"ok": False, "reason": "not_configured"}, status_code=503)
+    brief = {
+        "org": body.org.strip(),
+        "event_type": body.event_type if body.event_type in MERCH_EVENT_TYPES else "other",
+        "headcount": body.headcount,
+        "budget": body.budget,
+        "date": body.date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", body.date) else "",
+        "goal": body.goal.strip(),
+        "brand_colours": [c.lower() for c in body.brand_colours if re.fullmatch(r"#[0-9a-fA-F]{6}", c)],
+    }
+    now, ip = time.time(), _client_ip(request)
+    recent = [t for t in _ideas_calls.get(ip, []) if now - t < _IDEAS_WINDOW]
+    if len(recent) >= _IDEAS_LIMIT:
+        return JSONResponse({"ok": False, "reason": "rate_limited"}, status_code=429)
+    _ideas_calls[ip] = recent + [now]
+    if len(_ideas_calls) > 5000:  # forget old visitors
+        for k in [k for k, v in _ideas_calls.items() if now - v[-1] > _IDEAS_WINDOW]:
+            _ideas_calls.pop(k, None)
+
+    result = await suggest_merch(brief)
+    if not result:
+        return JSONResponse({"ok": False, "reason": "gemini_failed"}, status_code=502)
+    return {"ok": True, "source": "gemini", "brief": brief_key(brief)[:16], **result}
+
+
 @app.get("/api/workspace")
 async def get_workspace() -> dict[str, Any]:
     return {
@@ -744,6 +802,36 @@ async def update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
     return {"ok": True, "providers": status}
 
 
+# ---- Demo brand: Units (hackathon lead sponsor) ----
+# units.school draws its logo by using logo.svg as a mask filled with one colour. We do the
+# same server-side: fetch once, paint every filled path in one ink, cache. Same-origin, so it
+# works in <img> and canvas exports. Falls back to a plain wordmark when offline.
+UNITS_LOGO_URL = "https://units.school/assets/logo/logo.svg"
+_units_logo_cache: dict[str, str] = {}
+
+
+@app.get("/api/brand/units-logo.svg", include_in_schema=False)
+async def units_logo(ink: str = "161616") -> Response:
+    ink = ink if re.fullmatch(r"[0-9a-fA-F]{6}", ink) else "161616"
+    if "raw" not in _units_logo_cache:
+        try:
+            import httpx
+
+            async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+                r = await client.get(UNITS_LOGO_URL)
+            if r.status_code == 200 and r.text.lstrip().startswith("<svg") and "<script" not in r.text.lower():
+                _units_logo_cache["raw"] = r.text
+        except Exception as exc:  # offline: use the wordmark below
+            log.info("Units logo fetch failed: %s", exc)
+    raw = _units_logo_cache.get("raw")
+    if raw:
+        svg = re.sub(r'fill="(?!none)[^"]*"', f'fill="#{ink}"', raw)
+    else:
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 837 240"><text x="0" y="190" '
+               f'font-family="Georgia, serif" font-weight="700" font-size="200" fill="#{ink}">units</text></svg>')
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
 # ---- Step 4: Suppliers (backend/suppliers.py) ----
 @app.get("/api/suppliers/vendors")
 async def api_supplier_vendors() -> dict[str, Any]:
@@ -891,31 +979,25 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 app.mount("/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
 
-# The earlier multi-studio app (built from frontend/) lives at /legacy/.
+# The built frontend: the new flow + tabs app at /, and the earlier multi-studio
+# app at /legacy/ (the same bundle picks which one to show from the path).
 if FRONTEND_DIST.exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
     @app.get("/legacy", include_in_schema=False)
     async def legacy_redirect() -> RedirectResponse:
         return RedirectResponse("/legacy/")
 
-    app.mount("/legacy", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="legacy")
+    @app.get("/", include_in_schema=False)
+    @app.get("/legacy/{rest:path}", include_in_schema=False)
+    async def serve_index(rest: str = "") -> FileResponse:
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
 
-# Working prototype of the main flow (organisation -> merch -> design -> suppliers)
-# with Step 4 wired to /api/suppliers/plan. Served until the React shell lands.
-PLAN_FLOW_DIR = ROOT_DIR / "plan-flow"
-if PLAN_FLOW_DIR.exists():
 
-    @app.get("/plan", include_in_schema=False)
-    async def plan_redirect() -> RedirectResponse:
-        return RedirectResponse("/plan/")
-
-    app.mount("/plan", StaticFiles(directory=str(PLAN_FLOW_DIR), html=True), name="plan-flow")
-
-# The redesigned UI (merch-studio/) is the site root. Mounted last so the
-# /api, /ws, /generated and /legacy routes above take precedence.
+# Uzair's static version of the flow (merch-studio/), kept reachable at /studio/.
 MERCH_STUDIO_DIR = ROOT_DIR / "merch-studio"
 if MERCH_STUDIO_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(MERCH_STUDIO_DIR), html=True), name="merch-studio")
+    app.mount("/studio", StaticFiles(directory=str(MERCH_STUDIO_DIR), html=True), name="studio")
 
 
 def run_server() -> None:

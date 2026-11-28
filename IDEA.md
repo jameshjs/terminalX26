@@ -151,15 +151,17 @@ Every step and tab reads from and writes to one shared **Event Project**: organi
 
 Three people have fixed areas. James, Ben, and Uzair are flexible: each one takes items from the **open work** list below, writes their name next to it in this file, and pushes, so two people don't pick the same thing. `frontend/src/App.jsx` and `backend/studio_engine.py` are shared files: keep your edits there small (register your panel, add your state block) and tell the team chat when you change them.
 
+**App shell:** the layout is built in `frontend/src/shell/` (the stepper, step pages, tabs, and event summary). Each step and tab has its own file in `frontend/src/steps/` or `frontend/src/tabs/` with a working first version you can take over. The shared Event Project lives in `frontend/src/shell/project.js` (browser storage for now; backend core swaps it for the API). Placeholders are marked in the UI: supplier search shows sample rows, and nothing is sent.
+
 **Design:** the product structure in section 2 (the main flow plus the Brand imports, Assets, and Venue tabs) is the design we build. The earlier design brief and mockups in `design/` and `merch-studio/` are superseded: don't build from them.
 
 ### Fixed areas
 
 | Owner | Area | What to build | Main files |
 |---|---|---|---|
-| **Arjun** | Step 3 — Design | 3D models for T-shirt, hoodie, tote, sticker, mug, and sunglasses. Logo as a decal you can drag, scale, and rotate. Base and print colours. Front/back/sleeve placement. Voice commands for the 3D studio ("move the logo to the left chest"). PNG renders and print-ready logo export, saved to Assets. | `frontend/src/steps/MerchStudio.jsx` (new), `frontend/src/studios/mini3d.js`, `mcp_server.py` |
-| **Kash** | Step 4 — Suppliers, outreach & SMS | Exa search for each merch item, filtered by location, MOQ, and turnaround. Extract price tiers, MOQ, lead time, shipping, contact email, and phone into a standard supplier record. Cost calculator and comparison against the budget. Agent that drafts one quote-request email per supplier, plus SMS for suppliers with a phone number (quote request and follow-up reminders). Review/approve/send UI. Cached sample results for offline demos. Make search and outreach reusable for any category (Ishaq uses them for caterers). | `backend/suppliers.py` (new), `backend/outreach.py` (new), `frontend/src/steps/SuppliersStep.jsx` (new) |
-| **Ishaq** | Tab 3 — Venue | Venue layout (rooms, merch table, check-in, food, poster spots). **Food:** meal plan, dietary-needs summary, caterer search and outreach (reusing Kash's), food cost. **Logistics:** run sheet, merch delivery tracking, check-in and hand-out plan, volunteer shifts. | `backend/venue.py` (new), `frontend/src/tabs/VenueTab.jsx` (new) |
+| **Arjun** | Step 3 — Design | 3D models for T-shirt, hoodie, tote, sticker, mug, and sunglasses. Logo as a decal you can drag, scale, and rotate. Base and print colours. Front/back/sleeve placement. Voice commands for the 3D studio ("move the logo to the left chest"). PNG renders and print-ready logo export, saved to Assets. | `frontend/src/steps/DesignStep.jsx`, `frontend/src/shell/MerchArt.jsx`, `frontend/src/studios/mini3d.js`, `mcp_server.py` |
+| **Kash** | Step 4 — Suppliers, outreach & SMS | Exa search for each merch item, filtered by location, MOQ, and turnaround. Extract price tiers, MOQ, lead time, shipping, contact email, and phone into a standard supplier record. Cost calculator and comparison against the budget. Agent that drafts one quote-request email per supplier, plus SMS for suppliers with a phone number (quote request and follow-up reminders). Review/approve/send UI. Cached sample results for offline demos. Make search and outreach reusable for any category (Ishaq uses them for caterers). | `backend/suppliers.py`, `backend/outreach.py`, `frontend/src/steps/SuppliersStep.jsx` |
+| **Ishaq** | Tab 3 — Venue | Venue layout (rooms, merch table, check-in, food, poster spots). **Food:** meal plan, dietary-needs summary, caterer search and outreach (reusing Kash's), food cost. **Logistics:** run sheet, merch delivery tracking, check-in and hand-out plan, volunteer shifts. | `backend/venue.py`, `frontend/src/tabs/VenueTab.jsx` |
 
 ### Open work (James, Ben, Uzair — pick any)
 
@@ -168,11 +170,11 @@ Write your name in the **Taken by** column before you start.
 | Area | What to build | Main files | Taken by |
 |---|---|---|---|
 | Backend core | The **Event Project** data model (organisation, brand imports, event info, headcount, budget, chosen merch, designs, suppliers, messages, posters, venue), API routes, WebSocket sync, and the app shell: the 5-step flow plus the three tabs. **Do this first: everyone else depends on it.** | `backend/studio_engine.py`, `backend/app.py` | |
-| Step 1 — Organisation | Form for name, event type, date, headcount, and budget. Logo upload that saves into Brand imports. | `frontend/src/steps/OrganisationStep.jsx` (new) | |
-| Step 2 — Merch ideas | Gemini merch suggestions from the event and brand colours, with reasons and cost bands. Custom-merch input. Selection that feeds step 3. | `backend/ideation.py` (new), `frontend/src/steps/IdeasStep.jsx` (new) | |
-| Step 5 — Promotion | Event poster that shows the merch renders. Wayfinding poster (building, room, arrows, QR code) using Venue details. PNG/SVG/PDF export to Assets. Stretch: event website and promo video. | `frontend/src/studios/PosterStudio.jsx`, `frontend/src/studios/WebsiteStudio.jsx` | |
-| Tab 1 — Brand imports | Upload logo, art, and designs (PNG/SVG/PDF). Extract brand colours. Keep logo versions. | `backend/brand.py` (new), `frontend/src/tabs/BrandTab.jsx` (new) | |
-| Tab 2 — Assets | Library of everything generated: designs and versions, renders, print files, posters, emails. Open, download, reuse. | `frontend/src/tabs/AssetsTab.jsx` (new) | |
+| Step 1 — Organisation | Form for name, event type, date, headcount, and budget. Logo upload that saves into Brand imports. | `frontend/src/steps/OrganisationStep.jsx` | |
+| Step 2 — Merch ideas | Gemini merch suggestions from the event and brand colours, with reasons and cost bands. Custom-merch input. Selection that feeds step 3. | `backend/ideation.py`, `frontend/src/steps/IdeasStep.jsx` | |
+| Step 5 — Promotion | Event poster that shows the merch renders. Wayfinding poster (building, room, arrows, QR code) using Venue details. PNG/SVG/PDF export to Assets. Stretch: event website and promo video. | `frontend/src/steps/PromotionStep.jsx` | |
+| Tab 1 — Brand imports | Upload logo, art, and designs (PNG/SVG/PDF). Extract brand colours. Keep logo versions. | `backend/brand.py`, `frontend/src/tabs/BrandTab.jsx` | |
+| Tab 2 — Assets | Library of everything generated: designs and versions, renders, print files, posters, emails. Open, download, reuse. | `frontend/src/tabs/AssetsTab.jsx` | |
 | Planner & voice | Update the Gemini planner prompt and offline fallback for the flow and tabs. Add matching MCP tools for VoiceOS. | `backend/planner.py`, `mcp_server.py` | |
 | Demo & QA | Add `EXA_API_KEY` and SMS keys to `.env.example`, write the demo script, record a backup video, and run rehearsals. | `README.md`, `.env.example`, `start.sh` | |
 | Pitch | Pitch slides and the story for the judges. | — | |

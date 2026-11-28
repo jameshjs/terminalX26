@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceForge — Your event</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+  // Pick the theme before first paint: saved choice, else the system setting.
+  try {
+    var t = localStorage.getItem("voiceforge:theme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --ground: #f3f3f1; --panel: #ffffff; --stage: #e9e9e6; --line: #dededa;
+    --ink: #121314; --sec: #5a5d63; --accent-text: #c63a17; --ok: #2f9e62;
+    --primary-bg: #121314; --primary-fg: #ffffff; --focus: #121314;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #121314; --panel: #1a1b1d; --stage: #2a2c30; --line: #303236;
+      --ink: #f3f3f1; --sec: #a9adb4; --accent-text: #ff7a52; --ok: #4cc38a;
+      --primary-bg: #f3f3f1; --primary-fg: #121314; --focus: #f3f3f1;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #121314; --panel: #1a1b1d; --stage: #2a2c30; --line: #303236;
+    --ink: #f3f3f1; --sec: #a9adb4; --accent-text: #ff7a52; --ok: #4cc38a;
+    --primary-bg: #f3f3f1; --primary-fg: #121314; --focus: #f3f3f1;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; }
+  h1, h2 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.02em; }
+  a { color: var(--ink); }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1[tabindex="-1"]:focus { outline: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  .shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 16px; padding: 0 24px; min-height: 60px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .wordmark { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 700; font-size: 18px; text-decoration: none; margin-right: 8px; }
+  nav.bar { display: flex; gap: 2px; flex-wrap: wrap; }
+  nav.bar.tabs { padding-left: 12px; border-left: 1px solid var(--line); }
+  nav.bar button { height: 60px; padding: 0 12px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--sec); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  nav.bar button[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+  nav.bar button:disabled { cursor: default; opacity: 0.5; }
+  .header-gap { flex: 1; }
+  .header-note { color: var(--sec); font-size: 13px; white-space: nowrap; }
+
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; font: inherit; font-weight: 500; cursor: pointer; background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+  .btn.primary { background: var(--primary-bg); color: var(--primary-fg); border: none; font-weight: 600; min-height: 48px; padding: 0 24px; }
+  .btn.plain { background: none; border: none; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; }
+  .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+
+  /* ---------- centred pages ---------- */
+  .page { display: flex; justify-content: center; padding: 48px 16px 64px; }
+  .page-inner { width: 100%; max-width: 880px; }
+  .page-inner.wide { max-width: 1040px; }
+  .page h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.05; font-weight: 700; }
+  .lede { margin: 0 0 32px; color: var(--sec); font-size: 18px; }
+  .page h2.block { margin: 40px 0 12px; font-size: 22px; font-weight: 600; }
+  form { display: flex; flex-direction: column; gap: 28px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label, .legend { font-weight: 600; }
+  .hint { color: var(--sec); font-size: 14px; margin: 0; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  input[type=text], input[type=url], input[type=number], input[type=date], select, textarea {
+    width: 100%; min-height: 44px; padding: 0 12px; background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; font: inherit;
+  }
+  .page input, .page select { min-height: 48px; padding: 0 14px; }
+  textarea { padding: 10px 12px; min-height: 96px; resize: vertical; }
+  [aria-invalid="true"] { border-color: var(--accent-text) !important; }
+  .error { color: var(--accent-text); font-size: 14px; margin: 0; font-weight: 500; }
+  fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 6px; }
+  .form-end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+
+  .drop { display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--panel); border: 1px dashed var(--sec); border-radius: 14px; flex-wrap: wrap; }
+  .drop.over { border-style: solid; border-color: var(--ink); }
+  .drop-preview { width: 120px; height: 120px; border-radius: 12px; background: var(--stage); display: grid; place-items: center; flex: none; overflow: hidden; }
+  .drop-preview img { max-width: 92px; max-height: 92px; }
+  .drop-preview span { color: var(--sec); font-size: 13px; text-align: center; padding: 8px; }
+  .drop-body { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .drop-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+
+  /* ---------- merch ideas ---------- */
+  .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .idea { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+  .idea input { position: absolute; top: 16px; right: 16px; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+  .idea:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .idea:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .idea .pic { height: 140px; border-radius: 10px; background: var(--stage); display: grid; place-items: center; }
+  .idea .pic svg { width: 120px; height: 120px; }
+  .idea .name { font-weight: 600; font-size: 16px; }
+  .idea .why { color: var(--sec); font-size: 14px; margin: 0; }
+  .idea .facts { font-size: 13px; color: var(--sec); margin: 0; }
+  .idea .facts strong { color: var(--ink); font-weight: 600; }
+  .custom-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .custom-row input { flex: 1; min-width: 220px; }
+  .creative { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .custom-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .custom-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-weight: 500; }
+
+  /* ---------- studio pages: design, promotion ---------- */
+  .studio { display: flex; flex-wrap: wrap; min-height: 0; }
+  .col-left { flex: 0 1 260px; min-width: 220px; background: var(--panel); border-right: 1px solid var(--line); padding: 20px 0; }
+  .col-main { flex: 1 1 520px; min-width: 0; padding: 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+  .col-right { flex: 0 1 300px; min-width: 260px; background: var(--panel); border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 32px; }
+  .panel-title { margin: 0 0 8px; font-family: inherit; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+  .col-left .panel-title { margin: 0 20px 8px; }
+  .item-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 6px 20px; background: none; border: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .item-row[aria-current="true"] { background: var(--ground); font-weight: 600; }
+  .thumb { width: 52px; height: 52px; border-radius: 10px; background: var(--stage); display: grid; place-items: center; flex: none; overflow: hidden; }
+  .thumb svg, .thumb img { width: 46px; height: 46px; object-fit: contain; }
+  .left-foot { margin: 16px 20px 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .left-foot p { margin: 0; color: var(--sec); font-size: 13px; }
+
+  .stage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .stage-head h1 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; }
+  .stage-head p { margin: 0; color: var(--sec); }
+  figure.stage { margin: 0; display: flex; justify-content: center; align-items: center; padding: 32px 24px; background: var(--stage); border-radius: 14px; min-height: 420px; }
+  figure.stage svg { width: 100%; max-width: 620px; height: auto; max-height: 600px; }
+  figure.stage iframe { width: 100%; height: 600px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+
+  .section { display: flex; flex-direction: column; gap: 12px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swatch { position: relative; width: 40px; height: 40px; }
+  .swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .swatch span { display: block; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); pointer-events: none; }
+  .swatch input:checked + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .swatch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .swatch-sub { color: var(--sec); font-size: 13px; margin: 4px 0 0; }
+  .colour-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  input[type=color] { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
+  .segmented { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 2px; padding: 3px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; }
+  .segmented button { min-height: 38px; padding: 0 4px; font-size: 14px; background: none; border: none; border-radius: 8px; color: var(--ink); font-family: inherit; font-weight: 500; cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--primary-bg); color: var(--primary-fg); font-weight: 600; }
+  .control { display: flex; flex-direction: column; gap: 4px; }
+  .control > label, .control > .control-label { color: var(--sec); font-size: 13px; }
+  input[type=range] { width: 100%; height: 40px; accent-color: var(--ink); }
+  .contrast { margin: 0; font-size: 14px; }
+  .contrast.low { color: var(--accent-text); font-weight: 600; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: middle; }
+  .status { min-height: 20px; color: var(--sec); font-size: 14px; margin: 0; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ---------- suppliers ---------- */
+  .order { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .order th, .order td { padding: 12px 16px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+  .order tr:last-child td { border-bottom: none; }
+  .order th { font-size: 13px; color: var(--sec); font-weight: 500; }
+  .order td.item { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+  .order input[type=number] { width: 110px; min-height: 40px; padding: 0 10px; }
+  .chip { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); vertical-align: -2px; margin-right: 8px; }
+  .table-wrap { overflow-x: auto; margin-bottom: 24px; }
+  .note { margin: 0 0 28px; color: var(--sec); max-width: 720px; }
+
+  /* ---------- brand imports, assets ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .tile .pic { height: 150px; border-radius: 10px; display: grid; place-items: center; overflow: hidden; background: var(--stage); }
+  .tile .pic img, .tile .pic svg { max-width: 86%; max-height: 86%; width: auto; height: auto; }
+  .tile .pic svg { width: 86%; height: 86%; }
+  .tile .name { font-weight: 600; margin: 0; }
+  .tile .meta { color: var(--sec); font-size: 13px; margin: 0; }
+  .tile .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+  .brand-colours { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .brand-colour { display: flex; align-items: center; gap: 10px; }
+  .brand-colour span.sw { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); }
+  .brand-colour code { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: var(--sec); display: block; }
+  .empty { color: var(--sec); margin: 0; }
+
+  @media (max-width: 720px) {
+    .page { padding-top: 28px; }
+    .page h1 { font-size: 34px; }
+    .col-main { padding: 20px 16px; }
+    figure.stage { min-height: 300px; padding: 16px; }
+    figure.stage iframe { height: 480px; }
+    header { gap: 4px; padding: 0 12px; }
+    nav.bar button { height: 44px; padding: 0 8px; }
+    nav.bar.tabs { padding-left: 0; border-left: none; }
+    .header-gap { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <a class="wordmark" id="home-link" href="Main.html">VoiceForge</a>
+    <nav class="bar flow" aria-label="Main flow">
+      <button type="button" data-view="organisation">Organisation</button>
+      <button type="button" data-view="ideas">Merch ideas</button>
+      <button type="button" data-view="design">Design</button>
+      <button type="button" data-view="suppliers">Suppliers</button>
+      <button type="button" data-view="promotion">Promotion</button>
+    </nav>
+    <nav class="bar tabs" aria-label="Tabs">
+      <button type="button" data-view="brand">Brand imports</button>
+      <button type="button" data-view="assets">Assets</button>
+      <button type="button" data-view="venue">Venue</button>
+    </nav>
+    <span class="header-gap"></span>
+    <span class="header-note" id="step-note"></span>
+    <button type="button" class="btn" id="theme">Dark mode</button>
+  </header>
+
+  <!-- ============================== 1. Organisation ============================== -->
+  <main id="view-organisation" class="page">
+    <div class="page-inner">
+      <h1 tabindex="-1">Your organisation</h1>
+      <p class="lede">Tell us who it's for and what the event is. Everything after this builds on it.</p>
+      <div id="error-summary" role="alert" class="error" hidden style="margin-bottom:24px"></div>
+      <form id="org-form" novalidate>
+        <div class="field">
+          <label for="org">Organisation name</label>
+          <input id="org" type="text" autocomplete="organization" maxlength="60" required aria-describedby="org-error">
+          <p class="error" id="org-error" hidden>Enter your organisation's name.</p>
+        </div>
+        <div class="field">
+          <span class="legend">Logo</span>
+          <div data-logo-block="org"></div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="event-type">Type of event</label>
+            <select id="event-type">
+              <option value="hackathon">Hackathon</option>
+              <option value="club">Club event</option>
+              <option value="networking">Networking night</option>
+              <option value="conference">Conference or summit</option>
+              <option value="festival">Festival or concert</option>
+              <option value="other">Something else</option>
+            </select>
+          </div>
+          <div class="field"><label for="date">Event date</label><input id="date" type="date"></div>
+          <div class="field"><label for="headcount">How many people</label><input id="headcount" type="number" inputmode="numeric" min="1" max="100000" placeholder="350"></div>
+          <div class="field"><label for="budget">Rough budget ($)</label><input id="budget" type="number" inputmode="numeric" min="0" max="999999999" placeholder="6000"></div>
+        </div>
+        <div class="field">
+          <label for="goal">What's the event, and what should the merch do?</label>
+          <textarea id="goal" maxlength="600" placeholder="350-person hackathon at TMU. We want merch people keep using after the weekend."></textarea>
+        </div>
+        <div class="form-end"><button type="submit" class="btn primary">Next: merch ideas</button></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- ============================== 2. Merch ideas ============================== -->
+  <main id="view-ideas" class="page" hidden>
+    <div class="page-inner wide">
+      <h1 tabindex="-1">Merch ideas</h1>
+      <p class="lede" id="ideas-lede" style="margin-bottom:12px"></p>
+      <div class="colour-line" style="margin-bottom:24px">
+        <p class="hint" id="ideas-source" role="status" aria-live="polite" style="margin:0"></p>
+        <button type="button" class="btn plain small" id="ideas-retry" hidden>Ask Gemini again</button>
+      </div>
+      <fieldset aria-describedby="ideas-error">
+        <legend class="sr-only">Merch to make</legend>
+        <div class="ideas" id="ideas"></div>
+      </fieldset>
+      <p class="hint" style="margin-top:12px">Cost is a rough band per person, not a quote. Real prices come from suppliers in step 4.</p>
+
+      <h2 class="block">Something else?</h2>
+      <p class="hint" style="margin-bottom:12px">Describe your own item. Custom items go straight to the supplier step.</p>
+      <div class="custom-row">
+        <label for="custom-name" class="sr-only">Custom item</label>
+        <input id="custom-name" type="text" maxlength="60" placeholder="Glow-in-the-dark wristband">
+        <button type="button" class="btn" id="custom-add">Add item</button>
+      </div>
+      <div class="creative" id="creative" role="group" aria-label="More ideas"></div>
+      <ul class="custom-list" id="custom-list"></ul>
+
+      <p class="error" id="ideas-error" hidden style="margin-top:20px">Pick at least one item, or add your own.</p>
+      <div class="form-end" style="margin-top:32px"><button type="button" class="btn primary" id="ideas-next">Next: design</button></div>
+    </div>
+  </main>
+
+  <!-- ============================== 3. Design ============================== -->
+  <div id="view-design" class="studio" hidden>
+    <aside class="col-left" aria-labelledby="items-title">
+      <h2 class="panel-title" id="items-title">Your merch</h2>
+      <div id="item-list"></div>
+      <div class="left-foot">
+        <p id="custom-note" hidden></p>
+        <button type="button" class="btn plain" data-go="ideas">Change items</button>
+      </div>
+    </aside>
+    <main class="col-main">
+      <div class="stage-head"><h1 id="item-title" tabindex="-1">T-shirt</h1><p id="item-sub"></p></div>
+      <figure class="stage" id="stage"></figure>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </main>
+    <aside class="col-right" aria-label="Options">
+      <section class="section" aria-labelledby="base-title">
+        <h2 class="panel-title" id="base-title">Base colour</h2>
+        <fieldset><legend class="sr-only">Base colour for this item</legend><div class="swatches" id="swatches"></div></fieldset>
+        <p class="swatch-sub" id="brand-note" hidden>The last swatches are your brand colours.</p>
+        <div class="colour-line">
+          <label for="custom-colour" style="color:var(--sec);font-size:13px">Any colour</label>
+          <input type="color" id="custom-colour" value="#121314">
+          <span id="colour-name" style="font-weight:600"></span>
+        </div>
+        <button type="button" class="btn" id="apply-all">Use this colour on everything</button>
+      </section>
+      <section class="section" aria-labelledby="logo-title">
+        <h2 class="panel-title" id="logo-title">Logo</h2>
+        <div class="control">
+          <span class="control-label" id="mode-label">Logo colour</span>
+          <div class="segmented" role="group" aria-labelledby="mode-label" id="mode">
+            <button type="button" data-mode="auto">Auto</button>
+            <button type="button" data-mode="original">Original</button>
+            <button type="button" data-mode="white">White</button>
+            <button type="button" data-mode="black">Black</button>
+          </div>
+        </div>
+        <div class="control"><label for="size">Logo size</label><input type="range" id="size" min="40" max="100" step="5" value="80"></div>
+        <div class="control" id="place-wrap">
+          <label for="place">Placement</label>
+          <select id="place"><option value="centre">Centre chest</option><option value="left">Left chest</option></select>
+        </div>
+        <p class="contrast" id="contrast" aria-live="polite"></p>
+      </section>
+      <section class="section actions" aria-labelledby="design-next-title">
+        <h2 class="panel-title" id="design-next-title">Export</h2>
+        <button type="button" class="btn" id="download">Download mockup (PNG)</button>
+        <button type="button" class="btn primary" data-go="suppliers">Next: suppliers</button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ============================== 4. Suppliers ============================== -->
+  <main id="view-suppliers" class="page" hidden>
+    <div class="page-inner">
+      <h1 tabindex="-1">Suppliers</h1>
+      <p class="lede" id="order-lede"></p>
+      <div class="table-wrap">
+        <table class="order">
+          <caption class="sr-only">Merch order</caption>
+          <thead><tr><th scope="col">Item</th><th scope="col">Colour</th><th scope="col">Print</th><th scope="col">Quantity</th></tr></thead>
+          <tbody id="order-body"></tbody>
+        </table>
+      </div>
+      <p class="note">Supplier search is next: it finds printers for each item, compares their real prices and shipping against your budget, and drafts quote emails and texts for you to approve. Until it's connected, download the order sheet and print-ready logo to send to printers yourself.</p>
+      <div class="form-end">
+        <button type="button" class="btn" id="order-csv">Download order sheet (CSV)</button>
+        <button type="button" class="btn" id="order-logo">Download logo (PNG)</button>
+        <button type="button" class="btn primary" data-go="promotion">Next: promotion</button>
+      </div>
+      <p class="status" id="order-status" role="status" aria-live="polite" style="margin-top:16px"></p>
+    </div>
+  </main>
+
+  <!-- ============================== 5. Promotion ============================== -->
+  <div id="view-promotion" class="studio" hidden>
+    <aside class="col-left" aria-labelledby="promo-title">
+      <h2 class="panel-title" id="promo-title">Promotion</h2>
+      <div id="promo-list"></div>
+    </aside>
+    <main class="col-main">
+      <div class="stage-head"><h1 id="promo-heading" tabindex="-1">Event poster</h1><p id="promo-sub"></p></div>
+      <figure class="stage" id="promo-stage"></figure>
+      <p class="status" id="promo-status" role="status" aria-live="polite"></p>
+    </main>
+    <aside class="col-right" aria-label="Options">
+      <section class="section" aria-labelledby="where-title">
+        <h2 class="panel-title" id="where-title">Where (from Venue)</h2>
+        <div class="control"><label for="p-building">Building or venue</label><input id="p-building" data-venue="building" type="text" maxlength="80" placeholder="Student Learning Centre"></div>
+        <div class="control"><label for="p-room">Room</label><input id="p-room" data-venue="room" type="text" maxlength="60" placeholder="Room 801"></div>
+        <div class="control"><label for="p-link">Map link (for the QR code)</label><input id="p-link" data-venue="link" type="url" maxlength="300" placeholder="https://maps.google.com/…"></div>
+      </section>
+      <section class="section" aria-labelledby="this-title">
+        <h2 class="panel-title" id="this-title">This poster</h2>
+        <div data-for="poster" class="section">
+          <div class="control"><label for="p-headline">Headline</label><input id="p-headline" data-promote="headline" type="text" maxlength="90"></div>
+          <div class="control"><label for="p-colour">Poster colour</label><select id="p-colour"></select></div>
+        </div>
+        <div data-for="sign" class="section">
+          <div class="control">
+            <span class="control-label" id="dir-label">Arrow</span>
+            <div class="segmented" role="group" aria-labelledby="dir-label" id="p-dir">
+              <button type="button" data-dir="left" aria-label="Left">←</button>
+              <button type="button" data-dir="up" aria-label="Straight ahead">↑</button>
+              <button type="button" data-dir="right" aria-label="Right">→</button>
+              <button type="button" data-dir="down" aria-label="Down">↓</button>
+            </div>
+          </div>
+          <div class="control">
+            <span class="control-label" id="style-label">Sign colours</span>
+            <div class="segmented" role="group" aria-labelledby="style-label" id="p-style" style="--n:3">
+              <button type="button" data-style="light">Black on white</button>
+              <button type="button" data-style="dark">White on black</button>
+              <button type="button" data-style="yellow">High visibility</button>
+            </div>
+          </div>
+        </div>
+        <div data-for="website" class="section">
+          <div class="control"><label for="p-register">Registration link</label><input id="p-register" data-promote="register" type="url" maxlength="300" placeholder="https://…"></div>
+          <div class="control"><label for="p-schedule">Schedule, one line each</label><textarea id="p-schedule" data-promote="schedule" maxlength="1200" placeholder="9:00 Doors open&#10;10:00 Hacking starts&#10;17:00 Demos"></textarea></div>
+        </div>
+      </section>
+      <section class="section actions" aria-labelledby="promo-export-title">
+        <h2 class="panel-title" id="promo-export-title">Export</h2>
+        <button type="button" class="btn" id="promo-png">Download PNG</button>
+        <button type="button" class="btn" id="promo-svg">Download SVG</button>
+        <button type="button" class="btn primary" data-go="assets">See all assets</button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ============================== Tab: Brand imports ============================== -->
+  <main id="view-brand" class="page" hidden>
+    <div class="page-inner wide">
+      <h1 tabindex="-1">Brand imports</h1>
+      <p class="lede">Your logo, colours and artwork. Merch ideas, design and posters all use what's here.</p>
+
+      <h2 class="block">Logo</h2>
+      <div data-logo-block="brand"></div>
+
+      <h2 class="block">Logo versions</h2>
+      <div class="tiles" id="logo-versions"></div>
+
+      <h2 class="block">Brand colours</h2>
+      <div class="brand-colours" id="brand-colours"></div>
+      <div class="colour-line" style="margin-top:16px">
+        <label for="add-colour" style="font-weight:600">Add a colour</label>
+        <input type="color" id="add-colour" value="#f04e23">
+        <button type="button" class="btn small" id="add-colour-btn">Add</button>
+      </div>
+
+      <h2 class="block">Art and designs</h2>
+      <p class="hint" style="margin-bottom:12px">Earlier designs, illustrations or photos. PNG, JPG, SVG or WebP.</p>
+      <div class="drop-actions" style="margin-bottom:16px">
+        <button type="button" class="btn" id="art-pick">Add art files</button>
+        <input id="art-file" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple hidden>
+      </div>
+      <p class="error" id="art-error" role="alert" hidden style="margin-bottom:12px"></p>
+      <div class="tiles" id="art-list"></div>
+    </div>
+  </main>
+
+  <!-- ============================== Tab: Assets ============================== -->
+  <main id="view-assets" class="page" hidden>
+    <div class="page-inner wide">
+      <h1 tabindex="-1">Assets</h1>
+      <p class="lede">Everything made for this event. Download any of it, or open it to keep working.</p>
+      <div id="assets"></div>
+      <p class="status" id="assets-status" role="status" aria-live="polite" style="margin-top:16px"></p>
+    </div>
+  </main>
+
+  <!-- ============================== Tab: Venue ============================== -->
+  <main id="view-venue" class="page" hidden>
+    <div class="page-inner">
+      <h1 tabindex="-1">Venue</h1>
+      <p class="lede">Where the event happens. The wayfinding posters use these details.</p>
+      <div class="row">
+        <div class="field"><label for="v-building">Building or venue</label><input id="v-building" data-venue="building" type="text" maxlength="80" placeholder="Student Learning Centre"></div>
+        <div class="field"><label for="v-room">Room</label><input id="v-room" data-venue="room" type="text" maxlength="60" placeholder="Room 801"></div>
+      </div>
+      <div class="field" style="margin-top:16px"><label for="v-link">Map link</label><input id="v-link" data-venue="link" type="url" maxlength="300" placeholder="https://maps.google.com/…"></div>
+      <p class="note" style="margin-top:28px">Venue layout, food and dietary needs, the run sheet, merch delivery tracking and volunteer shifts are coming to this tab.</p>
+      <div class="form-end"><button type="button" class="btn primary" data-go="promotion">Make wayfinding posters</button></div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<script src="merch-core.js?v=6" defer></script>
+<script src="onboarding.js?v=6" defer></script>
+</body>
+</html>

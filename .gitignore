@@ -10,3 +10,4 @@ frontend/dist/
 backend/data/scene.json
 backend/data/workspace.json
 backend/generated/
+.playwright-mcp/
