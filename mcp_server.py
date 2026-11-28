@@ -362,5 +362,98 @@ async def undo_last_change() -> str:
     return data.get("message", "Undone.")
 
 
+# ---------------------------------------------------------------- event merch flow (/plan)
+# Organisation -> merch -> design -> suppliers. Every call updates the open /plan page live.
+
+
+async def _plan(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Like _api, but a 400 comes back as a spoken message instead of an error."""
+    try:
+        async with httpx.AsyncClient(base_url=API_BASE, timeout=httpx.Timeout(30.0, connect=5.0)) as client:
+            resp = await client.request(method, path, json=body)
+    except httpx.ConnectError as exc:
+        raise RuntimeError(f"VoiceForge server is not running at {API_BASE}. Start it with ./start.sh") from exc
+    if resp.status_code == 400:
+        return {"message": resp.json().get("detail", "That didn't work.")}
+    if not resp.is_success:
+        raise RuntimeError(f"VoiceForge API {resp.status_code}: {resp.text[:300]}")
+    return resp.json()
+
+
+@mcp.tool()
+async def set_event_organisation(name: str = "", event_name: str = "", use_units_demo: bool = False) -> str:
+    """Step 1 of event merch planning: set who the merch is for.
+    name: the organisation or club (e.g. 'Western Run Club'). event_name: e.g. 'Winter Launch Run'.
+    use_units_demo: true to load the Units demo brand (Units logo, event 'Terminal X26')."""
+    data = await _plan("POST", "/api/plan/organisation",
+                       {"name": name, "event_name": event_name, "use_units": use_units_demo})
+    return data["message"]
+
+
+@mcp.tool()
+async def add_merch(item: str, quantity: int = 0, colour: str = "") -> str:
+    """Step 2: add a merch item or change its quantity/colour. Call once per item.
+    item: 't-shirt', 'tote bag', 'sticker', 'poster' or 'mug'. quantity: how many (0 keeps the current amount).
+    colour: optional product colour, e.g. t-shirt Black/White/Sand/Navy/Yellow, tote Natural/Black,
+    sticker White border/Dark/Yellow, poster Paper/Ink/Signal, mug White/Black.
+    Example: 'add 200 stickers and 50 navy t-shirts' -> add_merch('sticker', 200), add_merch('t-shirt', 50, 'navy')."""
+    data = await _plan("POST", "/api/plan/merch",
+                       {"item": item, "quantity": quantity or None, "colour": colour})
+    return data["message"]
+
+
+@mcp.tool()
+async def remove_merch(item: str) -> str:
+    """Step 2: drop a merch item from the order, e.g. 'drop the mugs' -> remove_merch('mug')."""
+    data = await _plan("POST", "/api/plan/merch", {"item": item, "selected": False})
+    return data["message"]
+
+
+@mcp.tool()
+async def set_event_details(event_date: str = "", budget: float = -1, buffer_days: int = 0) -> str:
+    """Set the event date, total merch budget and safety buffer.
+    event_date: YYYY-MM-DD (convert spoken dates, e.g. 'December 12' -> '2026-12-12').
+    budget: total in CAD including tax (-1 = leave unchanged).
+    buffer_days: 1 or 2 business days so everything arrives early in case a package is late or stolen (0 = unchanged)."""
+    body: dict[str, Any] = {"event_date": event_date}
+    if budget >= 0:
+        body["budget"] = budget
+    if buffer_days:
+        body["buffer_days"] = buffer_days
+    data = await _plan("POST", "/api/plan/event", body)
+    return data["message"]
+
+
+@mcp.tool()
+async def show_merch_step(step: str) -> str:
+    """Move the merch planner to a step: 'organisation', 'merch', 'design' (see the logo on each product)
+    or 'suppliers' (vendors and prices)."""
+    data = await _plan("POST", "/api/plan/step", {"step": step})
+    return data["message"]
+
+
+@mcp.tool()
+async def find_merch_suppliers(plan: str = "") -> str:
+    """Step 4: find Toronto vendors for the chosen merch and price it out: who makes each item,
+    pickup or shipping, last day to order, total with 13% HST, and budget left. Shows it on screen.
+    plan: optional 'best value' (cheapest), 'safest timing' (most spare days) or 'one-stop' (fewest vendors)."""
+    data = await _plan("POST", "/api/plan/suppliers", {"strategy": plan})
+    return data["message"]
+
+
+@mcp.tool()
+async def get_merch_plan() -> str:
+    """Read back the current merch plan: organisation, event date, items, budget, buffer and current step."""
+    data = await _plan("GET", "/api/plan/summary")
+    return data["message"]
+
+
+@mcp.tool()
+async def start_merch_plan_over() -> str:
+    """Clear the merch planner and start again from the Units demo brand."""
+    data = await _plan("POST", "/api/plan/reset")
+    return data["message"]
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

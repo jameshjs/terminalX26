@@ -7,6 +7,34 @@ Served at **`/plan/`** by the FastAPI backend. Plain HTML/JS, no build step.
 3. **Design**: logo on each product (SVG mockups, colour swatches). Placeholder until Arjun's 3D step lands.
 4. **Suppliers**: calls `POST /api/suppliers/plan` (`backend/suppliers.py`) and shows 3 plans (best value / safest timing / one-stop): who makes what, unit price, order-by date, pickup vs shipped, total with 13% HST, budget left, buffer, backups, quantity-tier tips, and which vendors need a quote.
 
+## Driven by VoiceOS
+
+The page, VoiceOS and any other open tab share one plan held by the backend (`backend/event_plan.py`):
+
+```
+VoiceOS ─► mcp_server.py tool ─► /api/plan/* ─► event_plan state ─► broadcast {"type":"plan_state"} on /ws ─► page re-renders + "🎙 VoiceOS: …" banner
+page click ─► PUT /api/plan/state ─► same state (so VoiceOS sees manual edits too)
+```
+
+MCP tools (in `mcp_server.py`, after the studio tools):
+
+| Say | Tool |
+|---|---|
+| "Set up merch for Western Run Club's Winter Launch Run" / "use the Units demo" | `set_event_organisation` |
+| "Add 200 stickers and 50 navy t-shirts" | `add_merch` (once per item; qty + colour) |
+| "Drop the mugs" | `remove_merch` |
+| "Event is December 12, budget 2,500, two-day buffer" | `set_event_details` |
+| "Show me the designs" | `show_merch_step` |
+| "Find suppliers" / "use the one-stop shop" / "which is safest?" | `find_merch_suppliers` (reads back totals, vendors, order-by dates) |
+| "What's the plan so far?" | `get_merch_plan` |
+| "Start over" | `start_merch_plan_over` |
+
+Mistakes (unknown item, unknown colour, past date) come back as a short sentence VoiceOS can say, not an error. The page shows a live VoiceOS dot (WebSocket connected) and a "Hold fn and say …" hint per step.
+
+Test without VoiceOS: run any MCP client against `mcp_server.py` over stdio (that's all VoiceOS does), with the backend on :8765 and `/plan/` open.
+
+State is in memory (one event per server). If the server restarts (Render sleeps), the open page pushes its copy back when it reconnects.
+
 ## Supplier data
 
 `backend/supplier_data/toronto.json`: 10 Toronto/Canadian vendors × tshirt / tote / sticker / poster / mug.

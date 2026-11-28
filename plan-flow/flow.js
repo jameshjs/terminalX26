@@ -11,17 +11,30 @@
   const fresh = () => ({
     step: 1, org: PRESETS[DEMO].name, event: PRESETS[DEMO].event, logo: { preset: DEMO }, textLogo: false,
     items: {}, // type -> { on, qty, color }
-    date: "", budget: "", buffer: "2",
+    date: "", budget: "", buffer: "2", strategy: "best_value",
   });
   let state = fresh();
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private mode etc. */ }
+  // The backend holds the shared state (backend/event_plan.py) so VoiceOS and this page
+  // edit the same plan. localStorage is only an offline fallback.
+  const CLIENT = Math.random().toString(36).slice(2);
+  let applyingRemote = false, pushTimer = null;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, state, { logo: null }))); } catch (e2) { /* ignore */ } }
+    if (applyingRemote) return; // don't echo VoiceOS changes back
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      fetch("/api/plan/state", { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ state, client_id: CLIENT }) }).catch(() => {});
+    }, 200);
   }
-  for (const t of Object.keys(PRODUCTS)) {
-    state.items[t] = Object.assign({ on: false, qty: PRODUCTS[t].defaultQty, color: 0 }, state.items[t]);
+  function normalize() {
+    for (const t of Object.keys(PRODUCTS)) {
+      state.items[t] = Object.assign({ on: false, qty: PRODUCTS[t].defaultQty, color: 0 }, (state.items || {})[t]);
+    }
   }
+  normalize();
 
   // ---------------------------------------------------------------- helpers
   const parseISO = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -165,7 +178,7 @@
       return status("Couldn't reach the pricing service. Is the backend running?", "err");
     }
     if (result.error || result.detail) return status(esc(result.error || result.detail), "err");
-    active = 0;
+    active = Math.max(0, result.plans.findIndex((p) => p.strategy === state.strategy));
     renderPlan();
   }
 
@@ -186,7 +199,7 @@
         <small>${esc(p.label)}</small><b>${money(p.summary.total)}</b>
         <small>${p.summary.vendor_count} vendor${p.summary.vendor_count === 1 ? "" : "s"} · ${p.summary.min_slack_days} spare day${p.summary.min_slack_days === 1 ? "" : "s"}</small>
       </button>`).join("");
-    $("plan-tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { active = Number(b.dataset.i); renderPlan(); }));
+    $("plan-tabs").querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { active = Number(b.dataset.i); state.strategy = result.plans[active].strategy; save(); renderPlan(); }));
 
     const p = result.plans[active], s = p.summary;
     const label = (t) => (PRODUCTS[t] ? PRODUCTS[t].label : t);
@@ -241,16 +254,74 @@
     </div>`;
   }
 
+  function syncInputs() {
+    org.value = state.org || ""; ev.value = state.event || ""; date.value = state.date || "";
+    budget.value = state.budget || ""; buffer.value = state.buffer || "2";
+  }
+
   $("start-over").addEventListener("click", () => {
     if (!confirm("Clear everything and start over?")) return;
     state = fresh();
     for (const t of Object.keys(PRODUCTS)) state.items[t] = { on: false, qty: PRODUCTS[t].defaultQty, color: 0 };
     state.date = isoOffset(14);
-    org.value = state.org; ev.value = state.event; date.value = state.date; budget.value = ""; buffer.value = "2";
-    save(); showLogo(); go(1);
+    syncInputs(); save(); showLogo(); go(1);
   });
 
+  // ---------------------------------------------------------------- VoiceOS live sync
+  // VoiceOS -> mcp_server.py -> /api/plan/* -> broadcast on /ws -> this page.
+  const HINTS = {
+    1: "“Set up merch for Western Run Club's Winter Launch Run”",
+    2: "“Add 200 stickers and 50 navy t-shirts, event December 12, budget 2,500”",
+    3: "“Make the totes black” · “Show me the suppliers”",
+    4: "“Which plan is fastest?” · “Use the one-stop shop”",
+  };
+  let toastTimer = null;
+  function voiceToast(msg) {
+    const t = $("voice-toast");
+    // VoiceOS reads the full answer aloud; the banner only needs the headline.
+    const first = String(msg).split(/(?<=\.)\s/)[0];
+    t.textContent = "🎙 VoiceOS: " + (first.length > 140 ? first.slice(0, 137) + "…" : first);
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  }
+  function applyRemote(next, message, source) {
+    applyingRemote = true;
+    try {
+      state = Object.assign(fresh(), next);
+      normalize();
+      syncInputs(); showLogo();
+      go(state.step >= 1 && state.step <= 4 ? state.step : 1);
+    } finally { applyingRemote = false; }
+    if (message && source !== "browser") voiceToast(message);
+  }
+  const _go = go;
+  go = function (step) { _go(step); $("voice-hint").textContent = HINTS[step] || ""; };
+
+  function connect(delay) {
+    let ws;
+    try { ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`); }
+    catch (e) { return; }
+    // On (re)connect, push this page's copy: a restarted server (e.g. Render waking up) starts empty.
+    ws.onopen = () => { $("voice-dot").classList.add("live"); delay = 1000; save(); };
+    ws.onclose = () => { $("voice-dot").classList.remove("live"); setTimeout(() => connect(Math.min(delay * 2, 15000)), delay); };
+    ws.onmessage = (ev) => {
+      let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type === "plan_state" && msg.client_id !== CLIENT) applyRemote(msg.state, msg.message, msg.source);
+    };
+  }
+
   // ---------------------------------------------------------------- boot
-  showLogo();
-  go(state.step >= 1 && state.step <= 4 ? state.step : 1);
+  (async function boot() {
+    try {
+      const r = await fetch("/api/plan/state");
+      if (r.ok) { state = Object.assign(fresh(), await r.json()); normalize(); }
+    } catch (e) { /* offline: keep the localStorage copy */ }
+    if (!state.date) state.date = isoOffset(14);
+    applyingRemote = true; // first render shouldn't overwrite the server copy
+    syncInputs(); showLogo();
+    go(state.step >= 1 && state.step <= 4 ? state.step : 1);
+    applyingRemote = false;
+    connect(1000);
+  })();
 })();

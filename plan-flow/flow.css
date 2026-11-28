@@ -19,7 +19,17 @@ button, input, select { font: inherit; color: inherit; }
 
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; padding: 14px 24px; background: rgba(18,19,20,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .brand { font: 700 19px var(--head); }
-.city { margin-left: auto; color: var(--muted); font-size: 13px; }
+.voice { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.voice i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.voice i.live { background: var(--ok); box-shadow: 0 0 0 3px rgba(62,207,142,.2); }
+.toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 10; max-width: min(640px, calc(100% - 32px));
+  background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.voicebar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 24px;
+  background: rgba(18,19,20,.95); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.voicebar b { color: var(--text); font-weight: 500; }
+.voicebar .mic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--accent); font-size: 16px; }
+kbd { font: 12px var(--body); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+main { padding-bottom: 120px !important; }
 .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: 14px; }
 .steps li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; }
@@ -32,7 +42,7 @@ h1 { font: 700 clamp(30px, 5vw, 46px)/1.1 var(--head); margin: 0 0 6px; }
 .sub { color: var(--muted); margin: 0 0 28px; }
 .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-@media (max-width: 760px) { .two { grid-template-columns: 1fr; } .top { gap: 12px; } .city { display: none; } }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } .top { gap: 12px; } .voicebar { padding: 10px 16px; font-size: 13px; } }
 
 .field { display: block; margin-bottom: 18px; }
 .field > span, .label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
