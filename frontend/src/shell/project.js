@@ -49,11 +49,9 @@ export function emptyProject() {
 export function demoProject() {
   const p = emptyProject();
   // Units (YC, the hackathon's lead sponsor), 300 builders, three weeks out so supplier lead times
-  // matter. The logo is drawn one-colour by /api/brand/units-logo.svg, like units.school does.
+  // matter. Shell's loadDemo() adds the Units logo and colours to Brand imports.
   const date = new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA");
   p.org = { name: "Units", eventType: "Hackathon", date, headcount: "300", budget: "8000" };
-  p.brand.imports = [{ id: uid(), name: "Units logo", type: "image/svg+xml", primary: true, dataUrl: "/api/brand/units-logo.svg" }];
-  p.brand.colors = ["#ffc816", "#161616"];
   p.ideas.selected = ["tshirt", "hoodie", "sticker", "tote"];
   p.venue.building = "Venue to be confirmed";
   p.venue.room = "";

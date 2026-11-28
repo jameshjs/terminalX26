@@ -148,7 +148,9 @@ def organisation(name="", event_type="", headcount=None, use_units_demo=False):
     if name.strip():
         ops.append({"op": "set", "path": ["org", "name"], "value": name.strip()[:80]}); said.append(name.strip())
     if event_type.strip():
-        ops.append({"op": "set", "path": ["org", "eventType"], "value": event_type.strip().title()}); said.append(event_type.strip().lower())
+        types = {t.lower(): t for t in ("Hackathon", "Club event", "Networking night", "Conference", "Other")}
+        label = types.get(event_type.strip().lower()) or next((t for k, t in types.items() if k.split()[0] in event_type.lower()), "Other")
+        ops.append({"op": "set", "path": ["org", "eventType"], "value": label}); said.append(label.lower())
     if headcount:
         if int(headcount) <= 0:
             raise ValueError("Headcount has to be more than zero.")

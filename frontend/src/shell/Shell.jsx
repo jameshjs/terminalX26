@@ -5,6 +5,9 @@ import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject } from "
 import { selectedItems } from "./catalog.js";
 import { Button } from "./ui.jsx";
 import { useVoiceBridge } from "./voiceBridge.js";
+import VoiceDock from "./VoiceDock.jsx";
+import { importBrandFile } from "./colors.js";
+import unitsLogo from "./demo/units-logo.webp";
 
 import OrganisationStep from "../steps/OrganisationStep.jsx";
 import IdeasStep from "../steps/IdeasStep.jsx";
@@ -60,6 +63,19 @@ function useTheme() {
   return [theme, toggle];
 }
 
+// "Load demo event": the Units preset plus its logo in Brand imports (colours are read from the logo).
+async function loadDemo(replace, update) {
+  replace(demoProject());
+  try {
+    const blob = await (await fetch(unitsLogo)).blob();
+    await importBrandFile(new File([blob], "Units logo.webp", { type: blob.type || "image/webp" }), update, { primary: true });
+    // Colours read from the Units logo, ordered for the posters: blue background, yellow accent.
+    update("brand", { colors: ["#0078d8", "#ffc018", "#a80018", "#181818"] });
+  } catch {
+    /* the demo still works without the logo */
+  }
+}
+
 function parseHash() {
   const h = window.location.hash.replace(/^#\/?/, "");
   const [view, id] = h.split("/");
@@ -70,7 +86,8 @@ function parseHash() {
 
 export default function Shell() {
   const [project, update, replace] = useProject();
-  useVoiceBridge(project, update); // VoiceOS edits the same project (voiceBridge.js)
+  // VoiceOS and the in-app voice dock edit the same project (voiceBridge.js)
+  useVoiceBridge(project, update, () => loadDemo(replace, update));
   const [route, setRoute] = useState(parseHash);
   const [lastStep, setLastStep] = useState("organisation");
   const [confirmReset, setConfirmReset] = useState(false);
@@ -142,7 +159,7 @@ export default function Shell() {
               <span className="vf-theme-icon" aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
               {theme === "dark" ? "Light mode" : "Dark mode"}
             </Button>
-            <Button variant="plain" onClick={() => { replace(demoProject()); window.location.hash = "#/flow/organisation"; }}>
+            <Button variant="plain" onClick={() => { loadDemo(replace, update); window.location.hash = "#/flow/organisation"; }}>
               Load demo event
             </Button>
             <Button
@@ -167,6 +184,7 @@ export default function Shell() {
       ) : (
         <TabView id={route.view} status={status} {...props} />
       )}
+      <VoiceDock project={project} update={update} onLoadDemo={() => loadDemo(replace, update)} />
     </div>
   );
 }

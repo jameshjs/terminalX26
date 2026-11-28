@@ -6,7 +6,10 @@
 import { useEffect, useRef } from "react";
 import { demoProject } from "./project.js";
 
-function lean(project) {
+// One id per browser tab, so the voice dock can tell its own broadcasts apart.
+export const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+
+export function lean(project) {
   const { brand, assets, venue, ...rest } = project; // big or irrelevant for voice
   const suppliers = { ...rest.suppliers };
   delete suppliers.plan;
@@ -22,7 +25,7 @@ function setIn(obj, [key, ...rest], fn) {
 export function applyOps(project, ops) {
   let p = project;
   for (const o of ops) {
-    if (o.op === "load_demo") p = demoProject();
+    if (o.op === "load_demo") p = demoProject(); // the logo import runs separately (onLoadDemo)
     else if (o.op === "set") p = setIn(p, o.path, () => o.value);
     else if (o.op === "add") p = setIn(p, o.path, (a = []) => (a.includes(o.value) ? a : [...a, o.value]));
     else if (o.op === "remove") p = setIn(p, o.path, (a = []) => a.filter((v) => v !== o.value));
@@ -52,8 +55,10 @@ function banner(message) {
   el._t = setTimeout(() => { el.style.opacity = "0"; }, 5000);
 }
 
-export function useVoiceBridge(project, update) {
+export function useVoiceBridge(project, update, onLoadDemo) {
   const timer = useRef(null);
+  const onLoadDemoRef = useRef(onLoadDemo);
+  onLoadDemoRef.current = onLoadDemo;
 
   // 1. keep the backend's copy current (debounced)
   useEffect(() => {
@@ -74,7 +79,9 @@ export function useVoiceBridge(project, update) {
         try { msg = JSON.parse(ev.data); } catch { return; }
         if (msg.type !== "project_ops") return;
         const ops = msg.ops || [];
+        if (msg.client_id && msg.client_id === CLIENT_ID) return; // our own voice dock already applied these
         update((prev) => applyOps(prev, ops));
+        if (ops.some((o) => o.op === "load_demo")) onLoadDemoRef.current?.();
         const route = ops.filter((o) => o.op === "route").pop();
         if (route) window.location.hash = route.value;
         if (msg.message) banner(msg.message);

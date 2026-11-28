@@ -866,6 +866,50 @@ _VOICE_ACTIONS = {
 }
 
 
+class VoiceAgentRequest(BaseModel):
+    text: str
+    project: dict[str, Any] | None = None  # the page's current copy, so the agent never acts on stale data
+    client_id: str = ""
+
+
+@app.post("/api/project/agent")
+async def api_project_agent(req: VoiceAgentRequest) -> dict[str, Any]:
+    """In-app voice: spoken text -> the same actions as the VoiceOS MCP tools (backend/voice_agent.py)."""
+    from . import voice_agent
+
+    if req.project:
+        event_plan.set_snapshot(req.project)
+    out = await voice_agent.handle(req.text[:800])
+    if out["ops"]:
+        await hub.broadcast({"type": "project_ops", "ops": out["ops"], "message": out["reply"],
+                             "source": "voice", "client_id": req.client_id})
+    return out
+
+
+@app.post("/api/voice/transcribe")
+async def api_voice_transcribe(audio: UploadFile = File(...)) -> dict[str, Any]:
+    """Speech -> text for browsers without built-in speech recognition (ElevenLabs Scribe)."""
+    import httpx
+
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=501, detail="Server transcription isn't set up (no ElevenLabs key).")
+    data = await audio.read()
+    if not data or len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="That recording is empty or too long.")
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r = await client.post("https://api.elevenlabs.io/v1/speech-to-text", headers={"xi-api-key": key},
+                                  data={"model_id": "scribe_v1", "language_code": "en"},
+                                  files={"file": (audio.filename or "speech.webm", data, audio.content_type or "audio/webm")})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Couldn't reach the transcription service.") from exc
+    if not r.is_success:
+        log.warning("Transcribe: ElevenLabs HTTP %s: %s", r.status_code, r.text[:200])
+        raise HTTPException(status_code=502, detail="Transcription failed.")
+    return {"text": (r.json().get("text") or "").strip()}
+
+
 @app.put("/api/project/snapshot")
 async def api_project_snapshot(req: ProjectSnapshot) -> dict[str, Any]:
     event_plan.set_snapshot(req.project)
