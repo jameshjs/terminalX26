@@ -1,7 +1,7 @@
 // VoiceForge app shell: the main flow (5 steps) plus the Brand imports, Assets and Venue tabs.
 import React, { useEffect, useRef, useState } from "react";
 import "./shell.css";
-import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject } from "./project.js";
+import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject, primaryLogo } from "./project.js";
 import { selectedItems } from "./catalog.js";
 import { Button } from "./ui.jsx";
 import { useVoiceBridge } from "./voiceBridge.js";
@@ -131,6 +131,7 @@ export default function Shell() {
   const status = stepStatus(project);
   const currentStep = route.view === "flow" ? route.step || lastStep : null;
   const eventName = project.org.name.trim();
+  const logo = primaryLogo(project);
 
   const props = { project, update };
 
@@ -142,7 +143,10 @@ export default function Shell() {
             <span className="vf-logo-dot" aria-hidden="true" />
             VoiceForge
           </a>
-          <span className="vf-event">{eventName || "New event"}</span>
+          <a className="vf-event" href="#/brand" title="Brand imports">
+            {logo && <img className="vf-brand-logo" src={logo.dataUrl} alt="" />}
+            <span>{eventName || "New event"}</span>
+          </a>
           <nav className="vf-nav" aria-label="Main">
             <a href={`#/flow/${currentStep || lastStep}`} className={route.view === "flow" ? "on" : ""}>
               Flow
@@ -297,9 +301,16 @@ function Summary({ project, status, current }) {
     promotion: posters ? `${posters} poster${posters > 1 ? "s" : ""} made` : "No posters yet",
   };
   const v = project.venue;
+  const logo = primaryLogo(project);
   return (
     <aside className="vf-summary" aria-label="Event project">
       <h2>Event project</h2>
+      {(logo || o.name) && (
+        <a className="vf-summary-brand" href="#/brand">
+          {logo && <img className="vf-brand-logo" src={logo.dataUrl} alt={`${o.name || "Event"} logo`} />}
+          {!logo && <span className="vf-strong">{o.name}</span>}
+        </a>
+      )}
       <ol className="vf-summary-list">
         {STEPS.map((s, i) => (
           <li key={s.id} className={`${status[s.id] ? "done" : ""} ${s.id === current ? "current" : ""}`}>
@@ -316,7 +327,7 @@ function Summary({ project, status, current }) {
       <h2 className="vf-summary-tabs-title">Tabs</h2>
       <ul className="vf-summary-tabs">
         <li><a href="#/brand">Brand imports</a><span>{project.brand.imports.length} file{project.brand.imports.length === 1 ? "" : "s"}</span></li>
-        <li><a href="#/assets">Assets</a><span>{project.assets.length} saved</span></li>
+        <li><a href="#/assets">Assets</a><span>{project.assets.length + project.brand.imports.filter((i) => i.dataUrl && i.kind === "Logo").length} saved</span></li>
         <li><a href="#/venue">Venue</a><span>{v.building ? v.building : "Not set"}</span></li>
       </ul>
     </aside>
