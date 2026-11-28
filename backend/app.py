@@ -899,11 +899,9 @@ async def api_project_agent(req: VoiceAgentRequest) -> dict[str, Any]:
 
     if req.project:
         event_plan.set_snapshot(req.project)
-    out = await voice_agent.handle(req.text[:800])
-    if out["ops"]:
-        await hub.broadcast({"type": "project_ops", "ops": out["ops"], "message": out["reply"],
-                             "source": "voice", "client_id": req.client_id})
-    return out
+    # No broadcast: the page that asked applies the ops itself. Broadcasting would push one
+    # visitor's voice edits into everyone else's open project on the shared site.
+    return await voice_agent.handle(req.text[:800])
 
 
 @app.post("/api/voice/transcribe")
