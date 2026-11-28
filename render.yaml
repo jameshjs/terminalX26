@@ -18,6 +18,8 @@ services:
       - key: MESH_PROVIDER
         value: auto
       # Secrets: fill these in on the Render dashboard (not stored in git).
+      - key: GEMINI_API_KEY
+        sync: false
       - key: GOOGLE_API_KEY
         sync: false
       - key: ELEVENLABS_API_KEY

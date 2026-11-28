@@ -13,9 +13,12 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+import re
+import time
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -29,6 +32,9 @@ from .pipelines import (
     save_env_settings,
     synthesize_elevenlabs_speech,
 )
+from .ideation import EVENT_TYPES as MERCH_EVENT_TYPES
+from .ideation import brief_key, suggest_merch
+from .ideation import is_configured as merch_ideas_configured
 from .planner import execute_plan_steps, is_vertex_configured, plan_with_vertex_ai
 from .studio_engine import WorkspaceManager
 
@@ -432,6 +438,58 @@ async def _spawn_studio_asset_job(
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
     return {"ok": True, "service": "VoiceForge OS", "providers": get_provider_status()}
+
+
+# ---------------------------------------------------------------- step 2: merch ideas (Gemini)
+
+
+class MerchIdeasRequest(BaseModel):
+    org: str = Field("", max_length=60)
+    event_type: str = Field("other", max_length=20)
+    headcount: int | None = Field(None, ge=1, le=100_000)
+    budget: int | None = Field(None, ge=0, le=1_000_000_000)
+    date: str = Field("", max_length=10)
+    goal: str = Field("", max_length=600)
+    brand_colours: list[str] = Field(default_factory=list, max_length=8)
+
+
+# Each uncached request is a paid Gemini call from a public page, so cap them per visitor.
+_IDEAS_WINDOW, _IDEAS_LIMIT = 600, 8
+_ideas_calls: dict[str, list[float]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return (forwarded.split(",")[0].strip() if forwarded else "") or (request.client.host if request.client else "unknown")
+
+
+@app.post("/api/merch/ideas")
+async def merch_ideas(body: MerchIdeasRequest, request: Request) -> Any:
+    """Gemini's ranked merch ideas for the event. Any non-200 reply means: use the built-in rules."""
+    if not merch_ideas_configured():
+        return JSONResponse({"ok": False, "reason": "not_configured"}, status_code=503)
+    brief = {
+        "org": body.org.strip(),
+        "event_type": body.event_type if body.event_type in MERCH_EVENT_TYPES else "other",
+        "headcount": body.headcount,
+        "budget": body.budget,
+        "date": body.date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", body.date) else "",
+        "goal": body.goal.strip(),
+        "brand_colours": [c.lower() for c in body.brand_colours if re.fullmatch(r"#[0-9a-fA-F]{6}", c)],
+    }
+    now, ip = time.time(), _client_ip(request)
+    recent = [t for t in _ideas_calls.get(ip, []) if now - t < _IDEAS_WINDOW]
+    if len(recent) >= _IDEAS_LIMIT:
+        return JSONResponse({"ok": False, "reason": "rate_limited"}, status_code=429)
+    _ideas_calls[ip] = recent + [now]
+    if len(_ideas_calls) > 5000:  # forget old visitors
+        for k in [k for k, v in _ideas_calls.items() if now - v[-1] > _IDEAS_WINDOW]:
+            _ideas_calls.pop(k, None)
+
+    result = await suggest_merch(brief)
+    if not result:
+        return JSONResponse({"ok": False, "reason": "gemini_failed"}, status_code=502)
+    return {"ok": True, "source": "gemini", "brief": brief_key(brief)[:16], **result}
 
 
 @app.get("/api/workspace")
