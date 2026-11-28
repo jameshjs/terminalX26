@@ -15,7 +15,7 @@ from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -769,12 +769,20 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 app.mount("/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
 
+# The earlier multi-studio app (built from frontend/) lives at /legacy/.
 if FRONTEND_DIST.exists():
-    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
-    @app.get("/")
-    async def serve_index() -> FileResponse:
-        return FileResponse(str(FRONTEND_DIST / "index.html"))
+    @app.get("/legacy", include_in_schema=False)
+    async def legacy_redirect() -> RedirectResponse:
+        return RedirectResponse("/legacy/")
+
+    app.mount("/legacy", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="legacy")
+
+# The redesigned UI (merch-studio/) is the site root. Mounted last so the
+# /api, /ws, /generated and /legacy routes above take precedence.
+MERCH_STUDIO_DIR = ROOT_DIR / "merch-studio"
+if MERCH_STUDIO_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(MERCH_STUDIO_DIR), html=True), name="merch-studio")
 
 
 def run_server() -> None:

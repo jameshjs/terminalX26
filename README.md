@@ -108,7 +108,11 @@ Click **VoiceOS & APIs** in the top-right corner of the web app (or edit `.env` 
 
 ## Deploy on Render
 
-The repo deploys as one Render web service from [`render.yaml`](./render.yaml): the `Dockerfile` builds the frontend, then runs the FastAPI backend, which serves both the app and the API on Render's `$PORT`.
+The repo deploys as one Render web service from [`render.yaml`](./render.yaml): the `Dockerfile` builds the frontend, then runs the FastAPI backend on Render's `$PORT`.
+
+- **`/`** serves the redesigned UI from [`merch-studio/`](./merch-studio/). Its **Create** and **Revise** buttons need the merch design service on port 4174, which is not deployed, so on Render they report that the service is not reachable.
+- **`/legacy/`** serves the earlier multi-studio app built from `frontend/`.
+- **`/api`**, **`/ws`** and **`/generated`** are the backend, as before.
 
 - **Auto-deploy:** every push to `main` triggers a new deploy.
 - **API keys:** set them in the Render dashboard under the service's **Environment** tab. The in-app settings form is locked on Render (`SETTINGS_LOCKED=1`), so visitors cannot change them.
