@@ -208,6 +208,36 @@ def add_merch(item, quantity=None, colour=""):
     return f"Added {said}.", ops
 
 
+# Studio (frontend/src/design): ready-made all-over designs and the main 3D mug mesh.
+STUDIO_DESIGNS = {
+    "bricks": "brick wall", "stripes": "diagonal stripes", "confetti": "confetti blocks",
+    "sunburst": "sunburst", "blocks": "colour blocks", "blueprint": "blueprint grid",
+}
+
+
+def studio_design(item, design):
+    cid = resolve_item(item)
+    key = _norm(design).split(" ")[0] if design else ""
+    key = next((k for k, label in STUDIO_DESIGNS.items() if key and (key == k or key in label)), "")
+    if not key:
+        raise ValueError("Ready-made designs: " + ", ".join(STUDIO_DESIGNS) + ".")
+    current = {**_project["designs"].get(cid, {}), "full": key, "fullColors": {}, "fullBase": None}
+    return f"The {CATALOG[cid].lower()} now has the {STUDIO_DESIGNS[key]} design. It shows in the Studio section of the Design step.", [
+        {"op": "add", "path": ["ideas", "selected"], "value": cid},
+        {"op": "set", "path": ["designs", cid], "value": current},
+        {"op": "route", "value": "#/flow/design"},
+    ]
+
+
+def studio_main_model():
+    current = {**_project["designs"].get("mug", {}), "model": {"id": "units-mug", "title": "Units mug", "changes": []}, "mainMesh": "units-mug"}
+    return "The Units mug 3D model is set. Open the mug's 3D model view in the Studio section of the Design step to turn it.", [
+        {"op": "add", "path": ["ideas", "selected"], "value": "mug"},
+        {"op": "set", "path": ["designs", "mug"], "value": current},
+        {"op": "route", "value": "#/flow/design"},
+    ]
+
+
 def remove_merch(item):
     cid = resolve_item(item)
     return f"Removed {CATALOG[cid].lower()}.", [{"op": "remove", "path": ["ideas", "selected"], "value": cid},

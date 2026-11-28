@@ -425,6 +425,22 @@ async def show_step(step: str) -> str:
 
 
 @mcp.tool()
+async def add_ready_design(item: str, design: str) -> str:
+    """Step 3 (Design): cover a merch item with one of the ready-made Studio designs, instantly and for free.
+    item: t-shirt, hoodie, tote bag, laptop sticker or mug.
+    design: bricks (toy bricks on black), stripes (diagonal red, yellow, blue), confetti (blocks on navy),
+    sunburst (rays on yellow), blocks (big colour blocks) or blueprint (grid on navy).
+    'Put the sunburst on the t-shirt' -> add_ready_design('t-shirt', 'sunburst'). For 'something cool', pick one."""
+    return await _voice("studio_design", item=item, design=design)
+
+
+@mcp.tool()
+async def show_units_mug_3d() -> str:
+    """Step 3 (Design): make the Units mug the 3D model for the mug and open the Design step."""
+    return await _voice("studio_main_model")
+
+
+@mcp.tool()
 async def find_merch_suppliers(plan: str = "") -> str:
     """Step 4: price the merch with Toronto suppliers and open the Suppliers step: who makes each item,
     pickup or shipped, last day to order, total with 13% HST, budget left, and backups.

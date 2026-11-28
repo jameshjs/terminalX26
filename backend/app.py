@@ -911,6 +911,8 @@ _VOICE_ACTIONS = {
     "remove_merch": event_plan.remove_merch,
     "show": event_plan.show,
     "find_suppliers": event_plan.find_suppliers,
+    "studio_design": event_plan.studio_design,          # Studio: ready-made designs
+    "studio_main_model": event_plan.studio_main_model,  # Studio: the main 3D mug mesh
 }
 
 
