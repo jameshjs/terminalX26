@@ -1,8 +1,10 @@
-# VoiceForge OS — Universal Voice-Native Designing Tool (2D, Web & 3D)
+# VoiceForge — Event Merch Studio
 
-> **Full Product Vision & Concept Blueprint:** See [`IDEA.md`](./IDEA.md) for the complete VoiceForge OS vision — a single 2D-first, 3D-optional voice designing tool powered by VoiceOS, Google Vertex AI, ElevenLabs, and 3D mesh engines.
+> **Product design & team assignments:** see [`IDEA.md`](./IDEA.md).
 
-One VoiceOS-connected designing web app for **2D/3D Posters & Brand Graphics**, **Live Responsive Websites**, **Houses & Interiors**, **Industrial Hardware (CAD & `.STL`)**, and **Concept Cars** — powered by **VoiceOS (MCP)**, **Google Vertex AI (Gemini Design Planner)**, **ElevenLabs Flows Image + TTS**, and optional **Meshy / Tripo3D / fal.ai** 3D mesh reconstruction.
+Upload your logo, describe your event, and VoiceForge takes you through four steps: **(1) merch ideas → (2) 3D mockups with your logo → (3) posters, wayfinding signs & an event website → (4) supplier search (Exa), cost comparison, and drafted quote-request emails.** It starts as a merch tool and will grow into an all-in-one event planner for clubs, hackathons, and networking events.
+
+The current codebase is the VoiceForge OS studio app (VoiceOS MCP, Google Vertex AI planner, ElevenLabs, Three.js studios), which the merch pipeline is built on. The sections below describe how to run that app today.
 
 ## UI Redesign Preview (Merch Studio)
 
@@ -102,3 +104,4 @@ Click **VoiceOS & APIs** in the top-right corner of the web app (or edit `.env` 
 | `GOOGLE_VERTEX_PROJECT_ID` / `GOOGLE_VERTEX_LOCATION` | Optional — switches from Express Mode to a regional Vertex AI project endpoint |
 | `ELEVENLABS_API_KEY` | ElevenLabs Flows Image API (`POST /v1/flows/image`) + optional TTS narration |
 | `MESHY_API_KEY` / `TRIPO_API_KEY` / `FAL_KEY` | Image → `.GLB` 3D mesh reconstruction (falls back to instant procedural 3D meshes if blank) |
+| `EXA_API_KEY` | Exa web search for merch suppliers (step 4) — *planned* |

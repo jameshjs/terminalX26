@@ -1,137 +1,138 @@
-# VoiceForge OS — Universal Voice-to-Creation OS (2D, Web, Media & 3D)
+# VoiceForge — Event Merch Studio
 
-> **Core Thesis:** Creative work shouldn't be trapped inside a dozen separate apps — and it shouldn't force everything into 3D when a clean 2D design is faster, sharper, or more useful. **VoiceForge OS** is a **Universal Voice-Native Creation Studio** powered by **VoiceOS (MCP)**, **Google Vertex AI (Gemini Design Planner)**, **ElevenLabs (Images + Voice + Audio)**, and modular **2D / Web / Code / 3D Engines**.
+> **One line:** Upload your logo, say what your event is, and get merch ideas, 3D mockups with your logo on them, promo posters, and supplier quotes with outreach emails already drafted.
 >
-> **Start flat in 2D, ship in 2D — or lift any creation into 3D only when you want.**
+> **Long-term goal:** an all-in-one event planner for club events, hackathons, and small-business networking nights. **We start with the merch pipeline**, because merch is the most visible part of running an event and the part that usually takes the most work.
 
 ---
 
-## 1. The Big Philosophy: "2D-First Freedom, Optional 3D Depth"
+## 1. The problem
 
-Most tools either trap you in flat pixels or force clunky 3D workflows on every idea. **VoiceForge OS** treats **2D graphic design, websites/UI, pitch decks, blueprints, brand systems, audio/motion, AND 3D spatial models** as equal first-class mediums inside **one spoken loop**:
+Say we are organising a hackathon at TMU for 300 people, and it grows to 350. We need:
 
-1. **Speak Intent (VoiceOS MCP + Live Mic + Cursor Pointing)**
-   - Talk naturally — *"Design a minimalist Swiss poster for a Tokyo jazz festival"*, *"Build a dark SaaS landing page with a pricing toggle"*, *"Draft a 5-slide product pitch deck"*, *"Sketch a 2D apartment floorplan"*, or *"Design a brushed-titanium audio recorder."*
-2. **Multi-Step Design Planning (Google Vertex AI + Offline Fallback)**
-   - **Google Vertex AI Express Mode (`GOOGLE_VERTEX_API_KEY`)** decomposes complex, open-ended voice briefs into clean, structured design edits across any studio — with an instant offline rule-based fallback when no key is set.
-3. **Right-Sized Output (Pure 2D, Live Code, Audio/Motion, or 3D)**
-   - **Pure 2D & Vector Engine:** Crisp typography, Swiss grids, flat editorial layouts, brand palettes, UI wireframes, 2D floorplans, hardware schematics, and slide decks — instant, razor-sharp, zero 3D overhead.
-   - **ElevenLabs Multimodal Engine:** Generates photography, editorial illustrations, textures, moodboards, brand visuals (`/v1/flows/image`), voiceovers (TTS), and sound design (SFX).
-   - **Live Web & App Engine:** Real responsive HTML/CSS/React layouts you can click, inspect on Desktop/Tablet/Mobile, and export directly to production code.
-   - **Optional 3D & CAD Elevation (Three.js + Meshy / Tripo3D / fal.ai):** Whenever you *do* want depth — houses, interiors, hardware enclosures, concept cars, or 3D hero pieces — elevate any 2D concept image, blueprint, or prompt straight into an interactive `.GLB` / 3D-printable `.STL` mesh.
-4. **Shared Asset Vault & Cross-Medium Continuity**
-   - Every color palette, ElevenLabs image, typography system, 2D vector, slide, website section, voiceover, and optional 3D model lives in **one shared Vault** so assets flow effortlessly across mediums.
+- T-shirts for every attendee
+- Laptop stickers
+- Tote bags with our logo
+- Posters around campus so visitors who don't go to TMU can find the venue
+
+Today that means a design tool for the mockups, a separate tool for posters, hours of searching for suppliers, a spreadsheet to compare prices and shipping, and one email at a time to ask for quotes. No single tool connects those steps.
+
+---
+
+## 2. The merch pipeline (4 steps)
 
 ```mermaid
-flowchart TD
-    V["VoiceOS (macOS MCP) + Live Mic + Pointing"] --> O["Google Vertex AI Design Planner (Express Mode API Key + Offline Fallback)"]
-    O --> G["Unified Document & Asset Graph (WebSocket Live Sync)"]
-
-    subgraph AI["Multimodal Generation Layer"]
-        EL["ElevenLabs Hub (Flows Images • Moodboards • TTS • SFX)"]
-        M3D["Optional 3D Mesh Engine (Meshy • Tripo3D • fal.ai • Procedural)"]
-        EL -->|"Optional 2D -> 3D Lift"| M3D
-    end
-
-    O <--> AI
-    AI --> G
-
-    subgraph Studios2D["2D, Web & Media Studios (Zero 3D Required)"]
-        D1["2D Posters, Print & Social Kits"]
-        D2["Websites, Mobile UI & Wireframes"]
-        D3["Brand Kits, Moodboards & Pitch Decks"]
-        D4["2D Floorplans, Schematics & Diagrams"]
-        D5["Motion Graphics, Video & Audio Narrations"]
-    end
-
-    subgraph Studios3D["Optional 3D & Spatial Studios"]
-        T1["Architecture & Interiors (Houses • Rooms)"]
-        T2["Industrial Hardware (CAD • Exploded • 3D Print)"]
-        T3["Automotive & Mobility (Cars • Concepts)"]
-    end
-
-    G --> Studios2D
-    G --> Studios3D
-    Studios2D <-->|"Promote 2D -> 3D or Embed 3D -> 2D"| Studios3D
-    Studios2D --> E1["Exports: .PNG • .SVG • .PDF • HTML/React • .MP4/.MP3"]
-    Studios3D --> E2["Exports: .GLB • .STL/.STEP • .USDZ"]
+flowchart LR
+    I["1. Ideate<br/>logo + org name → merch ideas"] --> D["2. Design<br/>3D mockup, move the logo, tweak"]
+    D --> P["3. Promote<br/>poster • event website • promo video"]
+    D --> S["4. Source<br/>Exa supplier search → cost + shipping → drafted emails"]
+    P -.uses merch renders.-> D
 ```
 
----
+Each step reads from one shared **Event Project** (organisation name, logo, colours, event details, headcount, chosen merch). Step 3 and step 4 can run in either order after step 2.
 
-## 2. Creation Studios Across 2D, Web, Media & 3D
+### Step 1 — Ideation
 
-### A. Pure 2D, Web & Media Studios *(Fast, Crisp, Immediately Ship-Ready)*
+- **Input:** organisation name, logo (PNG/SVG), event type, headcount (e.g. 350), date, rough budget.
+- **Output:** a short list of suggested merch items. Each item has a reason, a rough unit-cost band, and a fit score for this event.
+  - Standard items: T-shirt, hoodie/sweater, tote bag, laptop sticker, mug.
+  - Creative items: sunglasses, lanyards, enamel pins, socks, water bottles, and whatever else Gemini proposes.
+- **Custom merch:** the user can describe their own item ("glow-in-the-dark wristband") or upload a reference image instead of picking from the list.
+- **Engine:** Vertex AI (Gemini) turns the event brief and logo colours into ranked suggestions. An offline rule-based list is the fallback.
 
-1. **2D Graphic, Poster & Social Campaign Studio**
-   - **Speak it:** *"Make a clean flat Bauhaus exhibition poster on warm cream paper"*, *"Generate a moody film-grain hero photo with ElevenLabs"*, *"Adapt this A2 poster into an Instagram carousel, YouTube thumbnail, and square album cover."*
-   - **Outputs:** High-DPI `.PNG`, editable `.SVG`, print-ready `.PDF` (with optional live 3D layer only if toggled on).
+### Step 2 — Design
 
-2. **Website, Landing Page & Mobile UI Studio**
-   - **Speak it:** *"Design a minimal editorial portfolio website in light mode"*, *"Build a dark AI startup landing page with bento cards and pricing tiers"*, *"Switch to mobile view and make the headline punchier."*
-   - **Outputs:** Live clickable Desktop / Tablet / Mobile preview + clean standalone `.HTML` and **React `.JSX`** code export. Supports flat 2D photography/illustrations OR optional live 3D hero embeds.
+- A **3D model** of each chosen item (T-shirt, hoodie, tote, sticker, mug, sunglasses to start).
+- The user can:
+  - **Move, scale, and rotate the logo** on the product (drag it on the model, or say "move the logo to the left chest").
+  - Change the base colour, the print colour, and where the print goes (front, back, sleeve).
+  - Ask for creative variations ("make three bolder versions").
+- **Output:** a PNG render of each item (used in step 3) and a print-ready flat logo file for suppliers (used in step 4).
+- **Engine:** procedural Three.js models, reusing the existing `mini3d.js` and Hardware studio code. ElevenLabs/Gemini images and Meshy/Tripo/fal.ai can add custom items.
 
-3. **Brand Identity, Moodboards & Pitch Deck Studio *(Expansion)***
-   - **Speak it:** *"Create a brand kit for a Kyoto matcha & ceramics studio — earth tones, serif display type, 4 ElevenLabs editorial moodboard photos, and a 6-slide pitch deck."*
-   - **Outputs:** Reusable color/type tokens applied across every other studio, shareable brand sheets, and exportable slide decks (`.PDF` / HTML slides).
+### Step 3 — Promotion
 
-4. **2D Blueprints, Technical Schematics & System Diagrams *(Expansion)***
-   - **Speak it:** *"Draft a 2D two-bedroom apartment floorplan with dimensions"*, *"Draw an orthographic front/side spec sheet for a 64mm aluminum recorder"*, *"Sketch a clean SaaS architecture diagram."*
-   - **Outputs:** Precision vector `.SVG`/`.PDF` blueprints — with a one-command *"Extrude to 3D"* bridge whenever you want to walk inside or 3D-print it.
+- **Event poster** that shows the merch renders ("Free T-shirt + tote for every hacker").
+- **Wayfinding posters** for campus: building, room, arrows, and a QR code to a map, for people who don't go to TMU.
+- **Live event website:** a landing page with date, venue, schedule, merch preview, and a registration button. Exports as HTML/React.
+- **Promo video (stretch goal):** a short vertical reel of the merch on a turntable with an ElevenLabs narrator and sound effects.
+- **Engine:** reuse the existing Poster and Website studios. Only the templates and data source change.
 
-5. **Voiceover, Soundscapes & Motion Teasers *(Expansion)***
-   - **Speak it:** *"Animate this poster headline into a 10-second vertical launch reel with an ElevenLabs narrator and subtle ambient synth."*
-   - **Outputs:** `.MP3` narration, Web Audio soundscapes, and animated `.MP4` social/launch teasers.
+### Step 4 — Suppliers, cost, and outreach
 
----
-
-### B. Optional 3D & Spatial Studios *(When You Want Depth, Walkthroughs, or Physical Prototypes)*
-
-6. **Architecture & Interior Spaces *(Houses, Rooms, Landscapes)***
-   - Multi-story parametric houses, interior rooms & furniture, cutaway Dollhouse view, `WASD` first-person walkthrough, lighting presets, and `.GLB` / `.USDZ` export.
-7. **Industrial Hardware & Product CAD *(Gadgets, Enclosures, 3D Print)***
-   - Millimeter-exact hardware assemblies (`AI Recorder`, `Acoustic Pod`, `Watch`, `Pocket Cinema`, `Drone Controller`), CMF finishes, **Exploded Assembly View** (internal PCB & battery), and 3D-printable **`.STL` + `.GLB`** export.
-8. **Automotive & Mobility Studio *(Concept Cars, SUVs, Hypercars)***
-   - Modular vehicle silhouettes, clearcoat/matte/metallic paint, stance/wheel/aero tuning, reflective studio cycloramas (`Tokyo Dusk`, `Dark Studio`, `Desert Sun`), and `.GLB` export.
-
----
-
-## 3. Seamless 2D ↔ 3D Continuity (Example Flows)
-
-### Flow 1: 100% 2D Launch Campaign *(Zero 3D Needed)*
-1. Speak a **brand vibe** → ElevenLabs generates hero visuals + Studio sets typography & palette.
-2. Dictate a **flat 2D editorial poster** + **social story variants** → export `.PNG` & `.SVG`.
-3. Say *"Turn this poster's style into a responsive website"* → live Desktop/Mobile site builds instantly → export `.HTML` / React `.JSX`.
-4. Add an **ElevenLabs voiceover** for the promo reel.
-
-### Flow 2: 2D Sketch → 3D Physical Prototype → Web Launch
-1. Start with a **2D orthographic spec / ElevenLabs concept image** of a hardware gadget.
-2. Say *"Build this in Hardware Studio with brushed titanium and show the exploded view"* → export 3D-printable `.STL`.
-3. Say *"Send this to Poster Studio as an A2 Swiss poster"* → export `.PNG`/`.SVG`.
-4. Say *"Build a dark product launch website with this live 3D model"* → export `.HTML`/`.JSX`.
-
-### Flow 3: Dream Home + Lifestyle
-1. Start from a **2D blueprint** or **3D Modern Villa** → open cutaway view to furnish rooms by voice.
-2. Design a **concept electric coupe** in Automotive Studio → say *"Park this car outside my house."*
-3. Generate custom hero pieces with **ElevenLabs Image → 3D Mesh (Meshy / Tripo3D / fal.ai)**.
+- **Supplier search:** Exa web search finds suppliers for each item. Users can filter by location (e.g. Toronto/Ontario first), minimum order quantity, and turnaround time.
+- **Extraction:** the agent reads each supplier page and pulls out unit price tiers, MOQ, print method, lead time, and shipping options. Any field it cannot find is marked *"ask in email"*, never guessed.
+- **Cost calculator:** quantity × unit price + setup fees + shipping, compared side by side across suppliers and against the budget.
+- **Agentic email drafting:** one tailored quote-request email per supplier, with quantity, sizes, colours, print locations, deadline, and the logo attached. **The user reviews and approves every email before it is sent.**
+- **Engine:** Exa API for search and page contents, Gemini for extraction and drafting, and Gmail (or a copy-to-clipboard fallback) for sending.
 
 ---
 
-## 4. Technical Stack
+## 3. Demo scenario (what we show judges)
 
-- **Voice Control:** macOS **VoiceOS** via local stdio MCP server (`mcp_server.py`, 16 live tools) + in-browser Web Speech API dictation.
-- **LLM Design Planner:** **Google Vertex AI Express Mode** (`GOOGLE_VERTEX_API_KEY`, `gemini-2.5-flash` / `gemini-2.5-pro`, optional regional Project/Location) with automatic offline rule-based fallback.
-- **Visual & Audio AI:** **ElevenLabs Flows Image API** (`/v1/flows/image`) + **ElevenLabs TTS / SFX**.
-- **Optional 3D Mesh AI:** **Meshy**, **Tripo3D**, and **fal.ai (Trellis 2 / Meshy)** converting concept images into `.GLB` meshes, backed by an instant procedural Three.js engine.
-- **Live App Stack:** FastAPI + WebSocket real-time state sync + React + Vite + Three.js (`GLTFLoader`, `GLTFExporter`, `STLExporter`) + Canvas/SVG 2D exporters + standalone HTML/React code generators.
+**"Merch for a 350-person hackathon at TMU, start to finish, in about 3 minutes."**
+
+1. Upload the hackathon logo and type or say: *"350-person hackathon at TMU, budget $6,000, need it by March 1."*
+2. The app suggests T-shirts, stickers, totes, and one creative item. We add custom sunglasses.
+3. A 3D T-shirt appears with our logo. We drag the logo to the left chest and change the shirt to black.
+4. One click makes the event poster with the shirt and tote on it, plus a wayfinding poster for the venue.
+5. The supplier panel fills in live: real suppliers, a price comparison table, and a total against the budget.
+6. Drafted emails appear for the top 3 suppliers, ready to approve and send.
+
+**Wow moment:** you start with a logo and finish with real suppliers, a costed plan, and emails ready to send, and the posters and website come along without any extra work.
 
 ---
 
-## 5. Phased Roadmap
+## 4. Technical stack
 
-| Phase | Status | Focus | Highlights |
+| Layer | Tool | Status |
+|---|---|---|
+| Voice control (optional) | VoiceOS MCP server (`mcp_server.py`) + browser Web Speech API | Exists — needs merch tools |
+| Planner / agent | Google Vertex AI (Gemini 2.5) with offline fallback (`backend/planner.py`) | Exists — needs merch prompt and ops |
+| 3D merch models | Three.js procedural models (`frontend/src/studios/mini3d.js`) | New models needed |
+| Posters & website | Poster + Website studios | Exist — need event templates |
+| Images, voice, SFX | ElevenLabs | Exists |
+| Supplier search | **Exa API** (`EXA_API_KEY`) | New |
+| Email outreach | Gemini drafting + Gmail API / clipboard fallback | New |
+| App | FastAPI + WebSocket (`:8765`) + React/Vite (`:5173`) | Exists |
+
+**Rule:** the whole demo must still load without API keys, using the offline fallbacks and cached sample data.
+
+---
+
+## 5. Roadmap
+
+| Phase | Focus |
+|---|---|
+| **Phase 1 — now (hackathon)** | The 4-step merch pipeline for one event. |
+| **Phase 2** | Event planner: budget across all costs, venue and catering suppliers, registration and check-in, volunteer schedule. |
+| **Phase 3** | Templates for different organisers (university clubs, hackathons, small-business networking nights) and reuse of suppliers across events. |
+
+---
+
+## 6. Team & work assignments
+
+Each person owns one part of the pipeline and its files, so we can work in parallel. `frontend/src/App.jsx` and `backend/studio_engine.py` are shared files: keep your edits there small (register your panel, add your state block) and tell the team chat when you change them.
+
+| Owner | Area | What to build | Main files |
 |---|---|---|---|
-| **Phase 1** | Built | 3D Architecture + VoiceOS Core | Houses & interiors by voice, cutaway/walkthrough/blueprint cameras, VoiceOS MCP, ElevenLabs Flows Image → 3D Mesh pipeline. |
-| **Phase 2** | Built | **Multi-Studio OS + Google Vertex AI Planner** | Unified 5-studio app (`Houses`, `Hardware`, `Cars`, `2D/3D Posters`, `Websites`), Shared Vault, `.STL`/`.GLB`/`.PNG`/`.SVG`/`.HTML`/`.JSX` exports, and **Google Vertex AI Express Mode Planner** with offline fallback. |
-| **Phase 3** | Next | **Deep 2D Creative Suites** | Full **2D Brand Kit & Moodboard Studio**, **Voice-to-Pitch-Deck / Storyboard Studio**, **Interactive 2D Floorplan & Diagram Canvas** (with one-click *"Lift to 3D"*), drag-and-drop 2D poster layers, and multi-page website builder. |
-| **Phase 4** | Vision | **Motion, Audio & Multiplayer** | Animated 2D/3D launch reels with ElevenLabs voiceover & SFX, cursor-hover *"put that there"* across 2D & 3D, 3-up voice branching variations, `.USDZ` AR export, and live multiplayer co-design. |
+| **Arjun** | Backend core & pipeline flow | The **Event Project** data model (org, logo, colours, event info, headcount, chosen merch, suppliers, emails) and its API routes and WebSocket sync. Update the Gemini planner prompt and the MCP tools for merch commands. The 4-step navigation shell. Reviews backend PRs. | `backend/studio_engine.py`, `backend/app.py`, `backend/planner.py`, `mcp_server.py` |
+| **James** | Step 1 — Ideation | Onboarding form (name, logo upload, event type, headcount, date, budget). Extract the logo colours. Gemini merch suggestions with reasons and cost bands. Custom-merch input. Pick list that feeds step 2. | `frontend/src/steps/IdeationStep.jsx` (new), `backend/ideation.py` (new) |
+| **Kash** | Step 2 — 3D design | 3D models for T-shirt, hoodie, tote, sticker, mug, and sunglasses. Logo as a decal you can drag, scale, and rotate. Base and print colours. Front/back/sleeve placement. PNG renders and print-ready logo export. | `frontend/src/steps/MerchStudio.jsx` (new), `frontend/src/studios/mini3d.js` |
+| **Ishaq** | Step 3 — Promotion | Event poster template that shows the merch renders. Wayfinding poster (building, room, arrows, QR code). Event website template (date, venue, schedule, merch, register). Stretch: promo reel with ElevenLabs narration. | `frontend/src/studios/PosterStudio.jsx`, `frontend/src/studios/WebsiteStudio.jsx` |
+| **Ben** | Step 4a — Supplier search & cost | Exa search for each merch item, filtered by location, MOQ, and turnaround. Extract price tiers, MOQ, lead time, and shipping into a standard supplier record. Cost calculator and comparison table against the budget. Cached sample results for offline demos. | `backend/suppliers.py` (new), `frontend/src/steps/SuppliersStep.jsx` (new) |
+| **Uzair** | Step 4b — Outreach agent, demo & QA | Agent that drafts one quote-request email per supplier from the Event Project and supplier record. Review/approve/send UI with Gmail or clipboard fallback. Add `EXA_API_KEY` to setup, fix the hard-coded paths in `README.md`, write the demo script, and run rehearsals. | `backend/outreach.py` (new), `frontend/src/steps/OutreachStep.jsx` (new), `README.md`, `.env.example` |
+
+### Hand-offs (agree on these first)
+
+- **Arjun → everyone (day 1):** the Event Project JSON shape and the API routes, so everyone can build against them with fake data.
+- **James → Kash:** the chosen-merch list format (item type, colour, notes).
+- **Kash → Ishaq, Uzair:** render PNGs and the print-ready logo file, at known paths in the Event Project.
+- **Ben → Uzair:** the supplier record format (name, URL, contact email, price tiers, MOQ, lead time, shipping, missing fields).
+
+### Working agreement
+
+- One branch per owner (for example `kash/merch-studio`), and open PRs into `main`.
+- Nothing may require an API key to load: every step needs an offline fallback or cached sample data.
+- No email is sent without the user clicking **Approve**.
+- Supplier prices come only from real pages. If a price is unknown, mark it unknown instead of inventing it.
