@@ -988,6 +988,8 @@ app.include_router(elements_router)
 # app at /legacy/ (the same bundle picks which one to show from the path).
 if FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
+    if (FRONTEND_DIST / "mockups").exists():  # product photos for the merch mockups
+        app.mount("/mockups", StaticFiles(directory=str(FRONTEND_DIST / "mockups")), name="mockups")
 
     @app.get("/legacy", include_in_schema=False)
     async def legacy_redirect() -> RedirectResponse:
