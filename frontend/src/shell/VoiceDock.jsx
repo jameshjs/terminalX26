@@ -43,6 +43,14 @@ export default function VoiceDock({ project, update, onLoadDemo }) {
 
   useEffect(() => { try { localStorage.setItem("vf.voice.muted", muted ? "1" : "0"); } catch { /* ignore */ } }, [muted]);
 
+  // The reply is spoken; on screen it fades after a few seconds unless the user is reading it.
+  const hover = useRef(false);
+  useEffect(() => {
+    if (!reply || state !== "idle") return undefined;
+    const t = setTimeout(() => { if (!hover.current) { setHeard(""); setReply(""); } }, expanded ? 30000 : 9000);
+    return () => clearTimeout(t);
+  }, [reply, state, expanded]);
+
   const run = useCallback(async (utterance) => {
     const said = utterance.trim();
     if (!said) { setState("idle"); return; }
@@ -174,7 +182,7 @@ export default function VoiceDock({ project, update, onLoadDemo }) {
   return (
     <div className={`vf-voice ${state}`} role="region" aria-label="Voice control">
       {(heard || reply) && (
-        <div className="vf-voice-log" aria-live="polite">
+        <div className="vf-voice-log" aria-live="polite" onMouseEnter={() => { hover.current = true; }} onMouseLeave={() => { hover.current = false; }}>
           <button type="button" className="vf-voice-close" aria-label="Hide" onClick={() => { setHeard(""); setReply(""); }}><X size={14} /></button>
           {heard && <p className="vf-voice-you"><span>You</span>{heard}</p>}
           {reply && (() => {
