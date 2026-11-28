@@ -48,8 +48,11 @@ export function emptyProject() {
 // Only the name and audience come from Units; the event details are an example to show the flow.
 export function demoProject() {
   const p = emptyProject();
-  p.org = { name: "Units", eventType: "Hackathon", date: "2027-03-06", headcount: "120", budget: "3000" };
-  p.ideas.selected = ["tshirt", "hoodie", "sticker"];
+  // Units (YC, the hackathon's lead sponsor), 300 builders, three weeks out so supplier lead times
+  // matter. Shell's loadDemo() adds the Units logo and colours to Brand imports.
+  const date = new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA");
+  p.org = { name: "Units", eventType: "Hackathon", date, headcount: "300", budget: "8000" };
+  p.ideas.selected = ["tshirt", "hoodie", "sticker", "tote"];
   p.venue.building = "Venue to be confirmed";
   p.venue.room = "";
   p.venue.address = "Toronto, ON";

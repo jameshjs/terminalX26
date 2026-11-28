@@ -37,6 +37,8 @@ from .ideation import brief_key, suggest_merch
 from .ideation import is_configured as merch_ideas_configured
 from .planner import execute_plan_steps, is_vertex_configured, plan_with_vertex_ai
 from .studio_engine import WorkspaceManager
+from . import event_plan
+from .suppliers import load_vendors, solve as plan_suppliers
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("voiceforge-api")
@@ -818,6 +820,139 @@ async def update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
     status = save_env_settings(req.updates)
     await hub.broadcast({"type": "providers_update", "providers": status})
     return {"ok": True, "providers": status}
+
+
+# ---- Demo brand: Units (hackathon lead sponsor) ----
+# units.school draws its logo by using logo.svg as a mask filled with one colour. We do the
+# same server-side: fetch once, paint every filled path in one ink, cache. Same-origin, so it
+# works in <img> and canvas exports. Falls back to a plain wordmark when offline.
+UNITS_LOGO_URL = "https://units.school/assets/logo/logo.svg"
+_units_logo_cache: dict[str, str] = {}
+
+
+@app.get("/api/brand/units-logo.svg", include_in_schema=False)
+async def units_logo(ink: str = "161616") -> Response:
+    ink = ink if re.fullmatch(r"[0-9a-fA-F]{6}", ink) else "161616"
+    if "raw" not in _units_logo_cache:
+        try:
+            import httpx
+
+            async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+                r = await client.get(UNITS_LOGO_URL)
+            if r.status_code == 200 and r.text.lstrip().startswith("<svg") and "<script" not in r.text.lower():
+                _units_logo_cache["raw"] = r.text
+        except Exception as exc:  # offline: use the wordmark below
+            log.info("Units logo fetch failed: %s", exc)
+    raw = _units_logo_cache.get("raw")
+    if raw:
+        svg = re.sub(r'fill="(?!none)[^"]*"', f'fill="#{ink}"', raw)
+    else:
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 837 240"><text x="0" y="190" '
+               f'font-family="Georgia, serif" font-weight="700" font-size="200" fill="#{ink}">units</text></svg>')
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
+# ---- Step 4: Suppliers (backend/suppliers.py) ----
+@app.get("/api/suppliers/vendors")
+async def api_supplier_vendors() -> dict[str, Any]:
+    return load_vendors()
+
+
+@app.post("/api/suppliers/plan")
+async def api_supplier_plan(body: dict[str, Any]) -> Any:
+    result = plan_suppliers(body)
+    if result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+# ---- VoiceOS <-> main flow bridge (backend/event_plan.py, frontend/src/shell/voiceBridge.js) ----
+class ProjectSnapshot(BaseModel):
+    project: dict[str, Any]
+
+
+class VoiceAction(BaseModel):
+    action: str
+    args: dict[str, Any] = Field(default_factory=dict)
+
+
+_VOICE_ACTIONS = {
+    "organisation": event_plan.organisation,
+    "event_details": event_plan.event_details,
+    "add_merch": event_plan.add_merch,
+    "remove_merch": event_plan.remove_merch,
+    "show": event_plan.show,
+    "find_suppliers": event_plan.find_suppliers,
+}
+
+
+class VoiceAgentRequest(BaseModel):
+    text: str
+    project: dict[str, Any] | None = None  # the page's current copy, so the agent never acts on stale data
+    client_id: str = ""
+
+
+@app.post("/api/project/agent")
+async def api_project_agent(req: VoiceAgentRequest) -> dict[str, Any]:
+    """In-app voice: spoken text -> the same actions as the VoiceOS MCP tools (backend/voice_agent.py)."""
+    from . import voice_agent
+
+    if req.project:
+        event_plan.set_snapshot(req.project)
+    out = await voice_agent.handle(req.text[:800])
+    if out["ops"]:
+        await hub.broadcast({"type": "project_ops", "ops": out["ops"], "message": out["reply"],
+                             "source": "voice", "client_id": req.client_id})
+    return out
+
+
+@app.post("/api/voice/transcribe")
+async def api_voice_transcribe(audio: UploadFile = File(...)) -> dict[str, Any]:
+    """Speech -> text for browsers without built-in speech recognition (ElevenLabs Scribe)."""
+    import httpx
+
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=501, detail="Server transcription isn't set up (no ElevenLabs key).")
+    data = await audio.read()
+    if not data or len(data) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="That recording is empty or too long.")
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r = await client.post("https://api.elevenlabs.io/v1/speech-to-text", headers={"xi-api-key": key},
+                                  data={"model_id": "scribe_v1", "language_code": "en"},
+                                  files={"file": (audio.filename or "speech.webm", data, audio.content_type or "audio/webm")})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Couldn't reach the transcription service.") from exc
+    if not r.is_success:
+        log.warning("Transcribe: ElevenLabs HTTP %s: %s", r.status_code, r.text[:200])
+        raise HTTPException(status_code=502, detail="Transcription failed.")
+    return {"text": (r.json().get("text") or "").strip()}
+
+
+@app.put("/api/project/snapshot")
+async def api_project_snapshot(req: ProjectSnapshot) -> dict[str, Any]:
+    event_plan.set_snapshot(req.project)
+    return {"ok": True}
+
+
+@app.get("/api/project/summary")
+async def api_project_summary() -> dict[str, Any]:
+    return {"message": event_plan.describe()}
+
+
+@app.post("/api/project/voice")
+async def api_project_voice(req: VoiceAction) -> dict[str, Any]:
+    fn = _VOICE_ACTIONS.get(req.action)
+    if not fn:
+        raise HTTPException(status_code=404, detail=f"Unknown action {req.action}")
+    try:
+        message, ops = fn(**req.args)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    event_plan.apply_ops(ops)
+    await hub.broadcast({"type": "project_ops", "ops": ops, "message": message, "source": "voiceos"})
+    return {"ok": True, "message": message}
 
 
 @app.websocket("/ws")

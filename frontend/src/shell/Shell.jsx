@@ -4,6 +4,8 @@ import "./shell.css";
 import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject, primaryLogo } from "./project.js";
 import { selectedItems } from "./catalog.js";
 import { Button } from "./ui.jsx";
+import { useVoiceBridge } from "./voiceBridge.js";
+import VoiceDock from "./VoiceDock.jsx";
 import { importBrandFile } from "./colors.js";
 import unitsLogo from "./demo/units-logo.webp";
 
@@ -84,6 +86,8 @@ function parseHash() {
 
 export default function Shell() {
   const [project, update, replace] = useProject();
+  // VoiceOS and the in-app voice dock edit the same project (voiceBridge.js)
+  useVoiceBridge(project, update, () => loadDemo(replace, update));
   const [route, setRoute] = useState(parseHash);
   const [lastStep, setLastStep] = useState("organisation");
   const [confirmReset, setConfirmReset] = useState(false);
@@ -184,6 +188,7 @@ export default function Shell() {
       ) : (
         <TabView id={route.view} status={status} {...props} />
       )}
+      <VoiceDock project={project} update={update} onLoadDemo={() => loadDemo(replace, update)} />
     </div>
   );
 }

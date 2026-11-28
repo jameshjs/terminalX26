@@ -4,6 +4,7 @@ import { Button, Card, Field, Note, Segmented, downloadText, slug } from "../she
 import MerchArt, { isDark } from "../shell/MerchArt.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
+import SocialKit from "./SocialKit.jsx";
 
 const W = 420, H = 594; // A-series ratio
 
@@ -150,6 +151,8 @@ export default function PromotionStep({ project, update }) {
           </div>
         </Card>
       </div>
+
+      <SocialKit project={project} update={update} items={items} />
     </>
   );
 }
