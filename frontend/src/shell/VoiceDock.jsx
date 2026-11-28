@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, Mic, Square, Volume2, VolumeX, X } from "lucide-react";
 import { CLIENT_ID, applyOps, lean } from "./voiceBridge.js";
+import { useElapsed } from "./motion.js";
 import "./voice.css";
 
 const Recognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -177,7 +178,8 @@ export default function VoiceDock({ project, update, onLoadDemo }) {
   };
 
   const listening = state === "listening";
-  const hint = listening ? "Listening… release to send" : state === "thinking" ? "Working on it…" : "Hold ⌥ Option or click to talk";
+  const elapsed = useElapsed(listening);
+  const hint = listening ? "Listening… release to send" : state === "thinking" ? "Working on it" : "Hold ⌥ Option or click to talk";
 
   return (
     <div className={`vf-voice ${state}`} role="region" aria-label="Voice control">
@@ -209,7 +211,13 @@ export default function VoiceDock({ project, update, onLoadDemo }) {
           </form>
         ) : (
           <div className="vf-voice-hint">
-            <span>{hint}</span>
+            {listening ? (
+              <span className="vf-voice-live">
+                <span className="vf-voice-wave" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</span>
+                <span className="vf-voice-time">{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</span>
+              </span>
+            ) : null}
+            <span className={state === "thinking" ? "vf-voice-dots" : undefined}>{hint}</span>
             {!heard && !reply && state === "idle" && <span className="vf-voice-eg">“{EXAMPLES[Math.floor(Date.now() / 8000) % EXAMPLES.length]}”</span>}
           </div>
         )}

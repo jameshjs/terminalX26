@@ -9,6 +9,7 @@ import { Button, Empty, Segmented } from "../shell/ui.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset } from "../shell/project.js";
 import "./suppliers.css";
+import { useCountUp } from "../shell/motion.js";
 
 const PLAN_META = {
   best_value: { label: "Best value", why: "Lowest total" },
@@ -41,6 +42,10 @@ function useVendors() {
       .catch(() => {});
   }, []);
   return vendors;
+}
+
+function CountMoney({ value, cents = true }) {
+  return <>{money(useCountUp(value), cents)}</>;
 }
 
 // ---------------------------------------------------------------- message drafts
@@ -149,6 +154,14 @@ export default function SuppliersStep({ project, update }) {
   return (
     <div className="vf-sup">
       <OrderBar {...{ project, update, items, qtyOf, buffer, busy, result, findSuppliers, error, headcount }} />
+      {busy && !result && (
+        <div className="vf-sup-skeleton" aria-label="Comparing suppliers" role="status">
+          <div className="vf-sup-sk-row">{[0, 1, 2].map((i) => <span key={i} className="vf-sk" style={{ height: 96 }} />)}</div>
+          <span className="vf-sk" style={{ height: 18, width: "60%" }} />
+          <span className="vf-sk" style={{ height: 18, width: "80%" }} />
+          <span className="vf-sk" style={{ height: 18, width: "45%" }} />
+        </div>
+      )}
       {result && <PlanView result={result} plan={plan} project={project} update={update} buffer={buffer} />}
       {(plan || unsourced.length > 0) && (
         <Outreach project={project} plan={plan} unsourced={unsourced} qtyOf={qtyOf} vendors={vendors} setMsg={setMsg} update={update} />
@@ -214,7 +227,9 @@ function PlanView({ result, plan, project, update, buffer }) {
       )}
 
       {result.plans.length > 0 && (
-        <div className="vf-sup-plans" role="tablist" aria-label="Choose a plan">
+        <div className="vf-sup-plans" role="tablist" aria-label="Choose a plan"
+          style={{ "--n": result.plans.length, "--idx": Math.max(0, result.plans.indexOf(plan)) }}>
+          <span className="vf-sup-plan-ind" aria-hidden="true" />
           {result.plans.map((p) => {
             const meta = PLAN_META[p.strategy] || { label: p.label, why: "" };
             const on = p === plan;
@@ -222,7 +237,7 @@ function PlanView({ result, plan, project, update, buffer }) {
               <button key={p.strategy} type="button" role="tab" aria-selected={on} className={`vf-sup-plan ${on ? "on" : ""}`}
                 onClick={() => update("suppliers", { strategy: p.strategy })}>
                 <span className="vf-sup-plan-top">{meta.label}{on && <Check size={14} aria-hidden="true" />}</span>
-                <span className="vf-sup-plan-total">{money(p.summary.total, false)}</span>
+                <span className="vf-sup-plan-total"><CountMoney value={p.summary.total} cents={false} /></span>
                 <span className="vf-sup-plan-why">{meta.why}</span>
                 <span className="vf-sup-plan-facts">
                   {p.summary.vendor_count} supplier{p.summary.vendor_count === 1 ? "" : "s"} · in hand {day(p.summary.all_arrive_by)}
@@ -235,7 +250,7 @@ function PlanView({ result, plan, project, update, buffer }) {
 
       {plan && (
         <div className="vf-sup-body">
-          <PlanTable plan={plan} />
+          <PlanTable key={plan.strategy + (project.suppliers.searchedAt || "")} plan={plan} />
           <aside className="vf-sup-aside">
             <Receipt plan={plan} budget={budget} />
             <Timeline plan={plan} eventDate={project.org.date} buffer={buffer} />
@@ -290,7 +305,7 @@ function PlanTable({ plan }) {
           const orderBy = g.lines.map((l) => l.order_by).sort()[0];
           return (
             <tbody key={g.id}>
-              <tr className="vf-sup-group">
+              <tr className="vf-sup-group vf-sup-in-row" style={{ "--i": plan.lines.indexOf(g.lines[0]) + groups.indexOf(g) }}>
                 <th colSpan={4} scope="rowgroup">
                   <span className="vf-sup-vendor">{g.name}</span>
                   <span className="vf-sup-dim">{g.pickup ? "Pickup" : "Shipped"} · order by <strong>{day(orderBy)}</strong></span>
@@ -299,7 +314,7 @@ function PlanTable({ plan }) {
               {g.lines.map((l) => {
                 const est = l.price_confidence === "estimate";
                 return (
-                  <tr key={l.item_type}>
+                  <tr key={l.item_type} className="vf-sup-in-row" style={{ "--i": plan.lines.indexOf(l) + groups.indexOf(g) }}>
                     <td>{ITEM_NAME[l.item_type] || l.item_type}{l.speed === "rush" && <span className="vf-sup-rush">rush</span>}</td>
                     <td className="vf-sup-num">{l.qty}</td>
                     <td className="vf-sup-num" title={est ? "Estimate: confirm by quote" : undefined}>{est && <span className="vf-sup-approx">≈</span>}{money(l.unit_price)}</td>
@@ -327,11 +342,11 @@ function Receipt({ plan, budget }) {
         {s.duties > 0 && <><dt>Duties</dt><dd>{money(s.duties)}</dd></>}
         <dt>HST 13%</dt><dd>{money(s.tax)}</dd>
       </dl>
-      <div className="vf-sup-total"><span>Total</span><strong>{money(s.total)}</strong></div>
+      <div className="vf-sup-total"><span>Total</span><strong><CountMoney value={s.total} /></strong></div>
       {budget > 0 && (
         <div className="vf-sup-budget">
           <div className={`vf-sup-bar ${plan.within_budget ? "" : "over"}`} role="img" aria-label={`${Math.round(share * 100)}% of budget`}>
-            <span style={{ width: `${share * 100}%` }} />
+            <span style={{ width: `${share * 100}%` }} key={Math.round(share * 1000)} />
           </div>
           <p>{plan.within_budget ? `${money(plan.budget_left, false)} left of ${money(budget, false)}` : `${money(-plan.budget_left, false)} over ${money(budget, false)}`}</p>
         </div>
@@ -353,7 +368,7 @@ function Timeline({ plan, eventDate, buffer }) {
     <div className="vf-sup-timeline">
       <ol>
         {points.map((p) => (
-          <li key={p.label}><span className="vf-sup-dot" aria-hidden="true" /><span className="vf-sup-tl-label">{p.label}</span><span className="vf-sup-tl-date">{day(p.date)}</span></li>
+          <li key={p.label} style={{ "--i": points.indexOf(p) }}><span className="vf-sup-dot" aria-hidden="true" /><span className="vf-sup-tl-label">{p.label}</span><span className="vf-sup-tl-date">{day(p.date)}</span></li>
         ))}
       </ol>
       {spare != null && (

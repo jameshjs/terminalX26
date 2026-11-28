@@ -26,13 +26,13 @@
 
 /* ---- plan scoreboard */
 .vf-sup-plan-view { display: flex; flex-direction: column; }
-.vf-sup-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); margin-bottom: 18px; }
+.vf-sup-plans { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); margin-bottom: 18px; }
 .vf-sup-plan { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px 16px; position: relative; color: var(--ink); }
 .vf-sup-plan + .vf-sup-plan { border-left: 1px solid var(--line); }
 .vf-sup-plan:hover { background: var(--bg); }
 .vf-sup-plan:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .vf-sup-plan.on { background: var(--accent-soft); }
-.vf-sup-plan.on::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
+
 .vf-sup-plan-top { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .vf-sup-plan.on .vf-sup-plan-top { color: var(--accent); }
 .vf-sup-plan-total { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -124,3 +124,31 @@
 }
 .vf-sup-web-note { margin: 0; font-size: 14px; }
 .vf-sup-spec { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 14px/1.6 var(--font); white-space: pre-wrap; }
+
+/* ---- motion: sliding plan indicator, count-up totals, staggered rows, budget fill ---- */
+.vf-sup-plan-ind { position: absolute; z-index: 0; top: 0; bottom: 0; left: 0; width: calc(100% / var(--n, 3));
+  background: var(--accent-soft); border-top: 3px solid var(--accent); pointer-events: none;
+  transform: translateX(calc(100% * var(--idx, 0))); transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+.vf-sup-plan { z-index: 1; transition: background-color .2s ease; }
+.vf-sup-plan.on { background: transparent; }
+.vf-sup-plan:hover:not(.on) { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.vf-sup-in-row { animation: vf-row-in .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes vf-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.vf-sup-bar span { transform-origin: left; animation: vf-fill .8s cubic-bezier(.2,.8,.2,1) both .15s; }
+@keyframes vf-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.vf-sup-timeline li { animation: vf-row-in .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.2s + var(--i, 0) * 90ms); }
+.vf-sup-req-body { animation: vf-open .26s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vf-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.vf-sup-chev { transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+.vf-sup-status.ok { animation: vf-chip .32s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes vf-chip { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.vf-sup-skeleton { display: grid; gap: 12px; }
+.vf-sup-sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.vf-sk { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--stage) 0%, color-mix(in srgb, var(--stage) 55%, var(--panel)) 50%, var(--stage) 100%);
+  background-size: 200% 100%; animation: vf-shimmer 1.2s linear infinite; }
+@keyframes vf-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.vf-sup-chip, .vf-sup-req, .vf-sup-plan { transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.vf-sup-chip:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .vf-sup-plan-ind, .vf-sup-in-row, .vf-sup-bar span, .vf-sup-timeline li, .vf-sup-req-body, .vf-sup-status.ok, .vf-sk { animation: none !important; transition: none !important; }
+}
