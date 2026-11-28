@@ -9,7 +9,7 @@ export const STEPS = [
   { id: "organisation", title: "Organisation", blurb: "Who you are and what the event is" },
   { id: "ideas", title: "Merch ideas", blurb: "Pick what to make" },
   { id: "design", title: "Design", blurb: "Put your logo on each item" },
-  { id: "suppliers", title: "Suppliers", blurb: "Find who can make it, and ask for quotes" },
+  { id: "suppliers", title: "Suppliers", blurb: "Find makers and get quotes" },
   { id: "promotion", title: "Promotion", blurb: "Posters for the event" },
 ];
 
