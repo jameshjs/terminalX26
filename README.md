@@ -105,3 +105,12 @@ Click **VoiceOS & APIs** in the top-right corner of the web app (or edit `.env` 
 | `ELEVENLABS_API_KEY` | ElevenLabs Flows Image API (`POST /v1/flows/image`) + optional TTS narration |
 | `MESHY_API_KEY` / `TRIPO_API_KEY` / `FAL_KEY` | Image → `.GLB` 3D mesh reconstruction (falls back to instant procedural 3D meshes if blank) |
 | `EXA_API_KEY` | Exa web search for merch suppliers (step 4) — *planned* |
+
+## Deploy on Render
+
+The repo deploys as one Render web service from [`render.yaml`](./render.yaml): the `Dockerfile` builds the frontend, then runs the FastAPI backend, which serves both the app and the API on Render's `$PORT`.
+
+- **Auto-deploy:** every push to `main` triggers a new deploy.
+- **API keys:** set them in the Render dashboard under the service's **Environment** tab. The in-app settings form is locked on Render (`SETTINGS_LOCKED=1`), so visitors cannot change them.
+- **Data does not persist:** the free plan's disk is wiped on each deploy and restart, so `backend/data/` and generated images reset. The service also sleeps after about 15 minutes without traffic, so the first visit after that is slow.
+- **VoiceOS:** the MCP server runs on your own Mac. To drive the deployed app, set `ARCHITECT_API_BASE=https://<your-service>.onrender.com` in the VoiceOS integration command.

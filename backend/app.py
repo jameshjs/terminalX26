@@ -732,6 +732,11 @@ async def get_settings() -> dict[str, Any]:
 
 @app.post("/api/settings")
 async def update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
+    if os.environ.get("SETTINGS_LOCKED", "").strip().lower() in ("1", "true", "yes"):
+        raise HTTPException(
+            status_code=403,
+            detail="Settings are locked on this deployment. Set API keys in the hosting dashboard instead.",
+        )
     status = save_env_settings(req.updates)
     await hub.broadcast({"type": "providers_update", "providers": status})
     return {"ok": True, "providers": status}

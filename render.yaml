@@ -1,0 +1,32 @@
+# Render Blueprint: one web service that builds the frontend and runs the
+# FastAPI backend. Every push to main redeploys automatically.
+services:
+  - type: web
+    name: voiceforge
+    runtime: docker
+    plan: free
+    repo: https://github.com/jameshjs/terminalX26
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      # Stops visitors from changing API keys through the in-app settings form.
+      - key: SETTINGS_LOCKED
+        value: "1"
+      - key: GOOGLE_VERTEX_MODEL
+        value: gemini-2.5-flash
+      - key: MESH_PROVIDER
+        value: auto
+      # Secrets: fill these in on the Render dashboard (not stored in git).
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: EXA_API_KEY
+        sync: false
+      - key: MESHY_API_KEY
+        sync: false
+      - key: TRIPO_API_KEY
+        sync: false
+      - key: FAL_KEY
+        sync: false
