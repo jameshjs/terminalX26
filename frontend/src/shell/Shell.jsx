@@ -4,6 +4,8 @@ import "./shell.css";
 import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject } from "./project.js";
 import { selectedItems } from "./catalog.js";
 import { Button } from "./ui.jsx";
+import { importBrandFile } from "./colors.js";
+import unitsLogo from "./demo/units-logo.webp";
 
 import OrganisationStep from "../steps/OrganisationStep.jsx";
 import IdeasStep from "../steps/IdeasStep.jsx";
@@ -57,6 +59,19 @@ function useTheme() {
     setChoice(next);
   };
   return [theme, toggle];
+}
+
+// "Load demo event": the Units preset plus its logo in Brand imports (colours are read from the logo).
+async function loadDemo(replace, update) {
+  replace(demoProject());
+  try {
+    const blob = await (await fetch(unitsLogo)).blob();
+    await importBrandFile(new File([blob], "Units logo.webp", { type: blob.type || "image/webp" }), update, { primary: true });
+    // Colours read from the Units logo, ordered for the posters: blue background, yellow accent.
+    update("brand", { colors: ["#0078d8", "#ffc018", "#a80018", "#181818"] });
+  } catch {
+    /* the demo still works without the logo */
+  }
 }
 
 function parseHash() {
@@ -140,7 +155,7 @@ export default function Shell() {
               <span className="vf-theme-icon" aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
               {theme === "dark" ? "Light mode" : "Dark mode"}
             </Button>
-            <Button variant="plain" onClick={() => { replace(demoProject()); window.location.hash = "#/flow/organisation"; }}>
+            <Button variant="plain" onClick={() => { loadDemo(replace, update); window.location.hash = "#/flow/organisation"; }}>
               Load demo event
             </Button>
             <Button

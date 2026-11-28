@@ -40,7 +40,13 @@ function EventPoster({ project, items, headline, refEl }) {
   return (
     <svg ref={refEl} viewBox={`0 0 ${W} ${H}`} xmlns="http://www.w3.org/2000/svg" className="vf-poster" role="img" aria-label="Event poster">
       <rect width={W} height={H} fill={bg} />
-      {logo ? <image href={logo} x="32" y="30" width="64" height="64" preserveAspectRatio="xMinYMin meet" />
+      {logo ? (
+        <g>
+          {/* white plate so dark logos stay visible on any poster colour */}
+          <rect x="28" y="26" width="150" height="64" rx="12" fill="#ffffff" />
+          <image href={logo} x="38" y="34" width="130" height="48" preserveAspectRatio="xMidYMid meet" />
+        </g>
+      )
         : <text x="32" y="70" fontFamily="Inter, system-ui, sans-serif" fontWeight="700" fontSize="28" fill={ink}>{initials(o.name)}</text>}
       <text x="32" y="130" fontFamily="Inter, system-ui, sans-serif" fontWeight="600" fontSize="14" fill={ink} opacity="0.8">{o.eventType || "Event"} · {o.headcount ? `${o.headcount} people` : ""}</text>
       {titleLines.map((l, i) => (
