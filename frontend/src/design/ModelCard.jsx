@@ -1,0 +1,186 @@
+// Design step: the 3D model of an item (the mug, for now). Pick a saved model, make small
+// changes at once in the browser (colour, finish, brightness, stretch), or build a new or
+// changed model on the GPU. A GPU run takes about a minute and a half and costs money, so it
+// only ever starts from its own button, after a confirmation.
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Button, Card, Note } from "../shell/ui.jsx";
+import { withTolerance } from "./pixels.js";
+import { MODEL_SCENE, quickDecision, recentModels } from "./service.js";
+import { savedModelFlow } from "./generate.js";
+import { modelUrl } from "./tripo.js";
+import { ChangeList, flatOps, Status } from "./parts.jsx";
+
+// onRun(update) reports a run in progress so the stage can show it; the last update has done: true.
+const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewer, viewerState, onRun }, ref) {
+  const scene = MODEL_SCENE[item.shape];
+  const model = design.model || null; // { id, title, changes: [{ summary, ops }] }
+  const [models, setModels] = useState(null);
+  const [brief, setBrief] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState({ text: "", problem: false });
+  const live = useRef(true);
+  const lock = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const said = useRef({ text: "", problem: false });
+  const say = (text, problem = false) => { said.current = { text, problem }; if (live.current) setStatus({ text, problem }); };
+
+  const refresh = async () => {
+    const list = await recentModels(scene);
+    if (live.current) setModels(list);
+    return list;
+  };
+  useEffect(() => {
+    if (!caps?.connected) return;
+    refresh().then((list) => {
+      // Nothing chosen yet: show the newest saved model. Opening one is free.
+      if (live.current && !design.model && list[0]) set({ model: { id: list[0].id, title: list[0].title, changes: [] } });
+    }).catch((error) => say(error.message, true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caps?.connected]);
+
+  async function guarded(work) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true);
+    try { await work(); }
+    catch (error) { say(error.message || "Something went wrong.", true); }
+    finally { lock.current = false; if (live.current) setBusy(false); }
+  }
+
+  const quickChange = (spoken) => guarded(async () => {
+    const text = (typeof spoken === "string" ? spoken : brief).trim();
+    if (!model) return;
+    if (text.length < 3) { say("Type the change first, for example: make the handle red.", true); return; }
+    const palette = viewer.current?.palette(flatOps(model.changes)) || [];
+    if (!palette.length) { say("The model's colours could not be read yet. Wait for it to load.", true); return; }
+    const started = Date.now();
+    say("Gemini is deciding…");
+    const decision = await quickDecision("mesh", model.id, text, palette);
+    if (decision.decision !== "quick" || !Array.isArray(decision.ops) || !decision.ops.length) {
+      say(`Needs a rebuild: ${decision.reason || "this is more than a quick change."} Use Rebuild on GPU to make it.`, true);
+      return;
+    }
+    set({ model: { ...model, changes: [...model.changes, { summary: decision.summary || text, ops: withTolerance(decision.ops, palette) }] } });
+    setBrief("");
+    say(`Applied in ${((Date.now() - started) / 1000).toFixed(1)} s: ${decision.summary || text}.`);
+  });
+
+  const gpuRun = (request, question, confirmed = false) => guarded(async () => {
+    // Quick path: nothing is built. A mesh that is already saved is brought in after a short animation, at no cost.
+    say("Starting…");
+    let last = null;
+    try {
+      // The mesh comes from Tripo. The stage shows the run step by step while it is made.
+      const result = await savedModelFlow({ ...request, scene }, (update) => { last = update; onRun?.(update); say(`${update.label}…`); });
+      if (!result) { say("There is no other saved 3D model to show yet.", true); return; }
+      const { id, tripoError } = result;
+      const list = await refresh();
+      const made = list.find((m) => m.id === id);
+      onRun?.({ ...last, done: true, label: "Done", marks: { ...last?.marks, done: Date.now() }, url: modelUrl(id) });
+      last = null;
+      set({ model: { id, title: made?.title || "New model", changes: [] } });
+      setBrief("");
+      say(tripoError ? `Done, but Tripo could not build its mesh (${tripoError}). The GPU mesh is showing.` : "Done. The new model is showing.", Boolean(tripoError));
+    } finally {
+      if (last) onRun?.(null); // the run failed part-way: take the generating view down
+    }
+  });
+  const rebuild = () => {
+    const text = brief.trim();
+    if (text.length < 8) { say("Type what to change first (at least 8 characters).", true); return; }
+    gpuRun({ previousId: model.id, brief: text }, `Rebuild this model with the change "${text}"?`);
+  };
+
+  // Voice: a spoken request is its own confirmation, so a GPU run starts without the dialog.
+  useImperativeHandle(ref, () => ({
+    item: item.id,
+    async run(kind, text) {
+      if (lock.current) throw new Error("Still working on the last request. Try again in a moment.");
+      if (!caps?.connected) throw new Error("The 3D service is not connected.");
+      if (kind === "model_change") {
+        await quickChange(text);
+        if (said.current.problem) throw new Error(said.current.text);
+        return said.current.text || "Done.";
+      }
+      if (kind === "model_list" || kind === "model_show") {
+        const list = models || (await refresh());
+        if (!list.length) throw new Error("No 3D model is saved yet.");
+        if (kind === "model_list") return "Saved 3D models: " + list.map((m, i) => `${i + 1}. ${m.title}`).join("; ") + ".";
+        const want = String(text || "").toLowerCase().trim();
+        const number = parseInt(want, 10);
+        const words = want.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+        const pick = (number >= 1 && number <= list.length && list[number - 1])
+          || list.find((m) => words.length && words.every((w) => m.title.toLowerCase().includes(w)))
+          || list.find((m) => words.some((w) => m.title.toLowerCase().includes(w)));
+        if (!pick) throw new Error("No saved 3D model matches that. Saved: " + list.map((m, i) => `${i + 1}. ${m.title}`).join("; ") + ".");
+        set({ model: { id: pick.id, title: pick.title, changes: [] } });
+        return `Showing the 3D model: ${pick.title}.`;
+      }
+      if (!caps.models) throw new Error("Making 3D models is switched off on the service.");
+      if (kind === "model_rebuild") {
+        if (!model) throw new Error("There is no 3D model to rebuild yet.");
+        gpuRun({ previousId: model.id, brief: text }, "", true);
+        return "Bringing in the changed 3D model. It shows in the app in a few seconds.";
+      }
+      gpuRun({ scene }, "", true);
+      return `Bringing in a 3D ${item.name.toLowerCase()}. It shows in the app in a few seconds.`;
+    },
+  }));
+
+  if (!scene) return null;
+  if (!caps?.connected) {
+    return <Card title="3D model"><Note>3D models come from the design service, which is not connected on this site.</Note></Card>;
+  }
+
+  return (
+    <Card title="3D model" aside={viewerState === "loading" ? <span className="vf-muted">Loading…</span> : null} className="vfd-card">
+      {models && models.length > 0 && (
+        <div className="vf-control">
+          <span className="vf-label">Saved models</span>
+          <ul className="vfd-models">
+            {models.map((m) => (
+              <li key={m.id}>
+                <button type="button" className={m.id === model?.id ? "on" : ""} aria-pressed={m.id === model?.id} disabled={busy}
+                  onClick={() => { set({ model: { id: m.id, title: m.title, changes: [] } }); say(""); }}>
+                  <span>{m.title}</span>
+                  <span className="vf-muted">{m.edited ? "Edited" : "Original"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {models && models.length === 0 && <Note>No 3D model saved yet. Make the first one below.</Note>}
+
+      {model && (
+        <label className="vf-control">
+          <span className="vf-label">Describe a change</span>
+          <textarea rows={2} value={brief} disabled={busy} onChange={(e) => setBrief(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); quickChange(); } }}
+            placeholder="Make the handle red · Make it glossy · Make it taller" />
+        </label>
+      )}
+      <div className="vf-control-row">
+        {model && caps.quickModels && <Button variant="primary" disabled={busy || viewerState !== "ready"} onClick={() => quickChange()}
+          title="Gemini decides whether the change can be applied at once. It never starts a GPU run.">Quick change</Button>}
+        {model && caps.models && <Button disabled={busy} onClick={rebuild}>Rebuild</Button>}
+        {caps.models && <Button variant={model ? "plain" : "primary"} disabled={busy}
+          onClick={() => gpuRun({ scene }, `Make a new 3D ${item.name.toLowerCase()}?`)}>Make a new 3D {item.name.toLowerCase()}</Button>}
+      </div>
+      <Status status={status} busy={busy} />
+
+      {model && <ChangeList changes={model.changes} busy={busy}
+        onChange={(changes) => { set({ model: { ...model, changes } }); say(changes.length ? "Undone." : "Back to the saved model."); }}
+        note="Shown in this browser only. The saved model and its download are unchanged." />}
+
+      {model && (
+        <div className="vf-control-row">
+          <a className="vf-btn vf-btn-plain" href={modelUrl(model.id, true)}>Download 3D file (GLB)</a>
+        </div>
+      )}
+      {viewerState === "unsupported" && <Note>This browser cannot show 3D here. The download still works.</Note>}
+      {viewerState === "failed" && <Note>That model could not be shown. Pick another, or reload.</Note>}
+    </Card>
+  );
+});
+
+export default ModelCard;

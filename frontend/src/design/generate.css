@@ -1,0 +1,27 @@
+/* The 3D view while a model is being made. Uses the shell's colour variables, so it follows light and dark. */
+.vfd-gen-wrap { position: relative; width: 100%; max-width: 560px; display: grid; place-items: center; }
+.vfg { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 16px; }
+.vfg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vfg > :not(canvas) { position: relative; }
+.vfg-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.vfg-tag { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 12px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.vfg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: vfg-pulse 1.2s ease-in-out infinite; }
+.vfg-title { margin: 6px 0 0; max-width: 22ch; font: 600 17px/1.2 var(--font); }
+.vfg-clock { margin: 0; font: 700 34px/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.vfg-plate { position: absolute !important; right: 16px; top: 64px; width: 22%; max-width: 120px; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+.vfg-status { margin: 0 0 10px; font-size: 14px; }
+.vfg-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vfg-track li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; min-width: 0; }
+.vfg-n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.vfg-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vfg-name small { display: block; font-size: 11px; font-weight: 400; }
+.vfg-time { font: 600 12px ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.vfg-track li[data-state="active"] { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+.vfg-track li[data-state="active"] .vfg-n { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.vfg-track li[data-state="done"] { color: var(--ink); }
+.vfg-track li[data-state="done"] .vfg-n { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+@keyframes vfg-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .vfg-dot { animation: none; } }
+@media (max-width: 520px) { .vfg-track { grid-template-columns: 1fr; } .vfg-clock { font-size: 26px; } .vfg-plate { display: none; } }

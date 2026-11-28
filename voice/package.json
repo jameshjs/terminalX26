@@ -1,0 +1,13 @@
+{
+  "name": "voiceforge-design-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Control the VoiceForge Design step by voice: Gemini design decisions and 3D models.",
+  "type": "module",
+  "scripts": { "start": "tsx server.ts --http" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76",
+    "tsx": "4.23.15"
+  }
+}

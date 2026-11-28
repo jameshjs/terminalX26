@@ -1,0 +1,43 @@
+/* Design step: artwork and 3D panels. Uses the shell's colour variables, so it follows light and dark. */
+.vfd-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.vfd-stage-head { display: flex; justify-content: center; width: 100%; }
+.vfd-viewer { width: 100%; max-width: 560px; aspect-ratio: 1; position: relative; }
+.vfd-viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.vfd-viewer canvas:active { cursor: grabbing; }
+.vfd-stage-empty { width: 100%; max-width: 480px; aspect-ratio: 1; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+
+.vfd-card textarea { width: 100%; min-height: 64px; }
+.vfd-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); cursor: pointer; }
+.vfd-check input { margin-top: 3px; }
+.vfd-status { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; margin: 0; overflow-wrap: anywhere; }
+.vfd-status.problem { color: #b3261e; }
+@media (prefers-color-scheme: dark) { .vfd-status.problem { color: #ff8a80; } }
+.vfd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; animation: vfd-pulse 1s ease-in-out infinite; }
+@keyframes vfd-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .vfd-dot { animation: none; } }
+
+.vfd-changes { margin: 0; padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.vfd-versions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vfd-versions button, .vfd-models button {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+  font: 500 13px var(--font); cursor: pointer; min-height: 32px; padding: 0 10px;
+}
+.vfd-versions button.on, .vfd-models button.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.vfd-versions button:disabled, .vfd-models button:disabled { opacity: 0.55; cursor: default; }
+.vfd-models { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
+.vfd-models button { width: 100%; display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; padding: 6px 10px; min-height: 40px; }
+.vfd-models button span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vfd-models button span:last-child { flex: none; font-size: 12px; }
+
+/* Any-colour picker beside the product colour swatches. */
+.vfd-pick { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); overflow: hidden; display: inline-block; cursor: pointer;
+  background: conic-gradient(#e5484d, #f5d90a, #46a758, #0090ff, #8e4ec6, #e5484d); position: relative; }
+.vfd-pick.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.vfd-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
+
+/* Every ready-made design, shown on the current item. */
+.vfd-designs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vfd-designs button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 6px 8px; border: 1px solid var(--line); background: var(--stage);
+  color: var(--ink); border-radius: 10px; font: 500 12.5px var(--font); cursor: pointer; }
+.vfd-designs button svg { width: 100%; aspect-ratio: 1; display: block; }
+.vfd-designs button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 600; }
