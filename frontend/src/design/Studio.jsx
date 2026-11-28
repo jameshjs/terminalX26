@@ -127,7 +127,7 @@ export default function Studio({ project, update }) {
   const ownLogo = orgLogo;
   const artwork = d.art ? combined || d.art.thumb : null;
   const logo = artwork || ownLogo;
-  const has3d = Boolean(MODEL_SCENE[item.shape]) && Boolean(caps?.connected);
+  const has3d = Boolean(MODEL_SCENE[item.shape]); // the main mesh ships with the app, so 3D shows without the service too
   const view = has3d && views[item.id] === "3d" ? "3d" : "mockup";
   const model = d.model || null;
   const colours = [...GARMENT_COLORS, ...project.brand.colors.slice(0, 3).map((hex, i) => ({ id: `brand-${i}`, name: `Brand ${i + 1}`, hex }))];

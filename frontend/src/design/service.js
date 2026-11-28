@@ -18,6 +18,9 @@ export function serviceBase() {
 
 // Which service product draws the artwork for a catalogue shape. Other items keep the logo mockup.
 export const ART_PRODUCT = { tee: "tee", tote: "tote", sticker: "sticker", mug: "mug" };
+// The main 3D mesh for the mug: a file shipped with the app, so it shows everywhere, with or without the service.
+export const MAIN_MODEL = { id: "units-mug", title: "Units mug", edited: false, url: "/models/units-mug.glb",
+  description: "A ceramic mug printed with the units logo: red, yellow and blue toy bricks and the word units in white." };
 // Shapes the service can build as a 3D model.
 export const MODEL_SCENE = { mug: "mug" };
 

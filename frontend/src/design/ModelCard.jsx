@@ -5,7 +5,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Button, Card, Note } from "../shell/ui.jsx";
 import { withTolerance } from "./pixels.js";
-import { MODEL_SCENE, quickDecision, recentModels } from "./service.js";
+import { MAIN_MODEL, MODEL_SCENE, quickDecision, recentModels } from "./service.js";
 import { savedModelFlow } from "./generate.js";
 import { modelUrl } from "./tripo.js";
 import { ChangeList, flatOps, Status } from "./parts.jsx";
@@ -25,18 +25,26 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
   const say = (text, problem = false) => { said.current = { text, problem }; if (live.current) setStatus({ text, problem }); };
 
   const refresh = async () => {
-    const list = await recentModels(scene);
+    // The main mesh first, then whatever the service has saved (nothing when it is not connected).
+    let saved = [];
+    if (caps?.connected) { try { saved = await recentModels(scene); } catch { saved = []; } }
+    const list = [MAIN_MODEL, ...saved];
     if (live.current) setModels(list);
     return list;
   };
   useEffect(() => {
-    if (!caps?.connected) return;
+    if (!caps) return;
     refresh().then((list) => {
       // Nothing chosen yet: show the newest saved model. Opening one is free.
-      if (live.current && !design.model && list[0]) set({ model: { id: list[0].id, title: list[0].title, changes: [] } });
+      if (live.current && (!design.model || design.mainMesh !== MAIN_MODEL.id)) set({ model: { id: MAIN_MODEL.id, title: MAIN_MODEL.title, changes: [] }, mainMesh: MAIN_MODEL.id });
     }).catch((error) => say(error.message, true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caps?.connected]);
+
+  // The main mesh has no saved record on the service, so it is described to Gemini instead.
+  const decide = (text, palette) => (model.id === MAIN_MODEL.id
+    ? quickDecision("mesh", null, text, palette, { description: MAIN_MODEL.description })
+    : quickDecision("mesh", model.id, text, palette));
 
   async function guarded(work) {
     if (lock.current) return;
@@ -54,7 +62,7 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
     if (!palette.length) { say("The model's colours could not be read yet. Wait for it to load.", true); return; }
     const started = Date.now();
     say("Gemini is deciding…");
-    const decision = await quickDecision("mesh", model.id, text, palette);
+    const decision = await decide(text, palette);
     if (decision.decision !== "quick" || !Array.isArray(decision.ops) || !decision.ops.length) {
       say(`Needs a rebuild: ${decision.reason || "this is more than a quick change."} Use Rebuild on GPU to make it.`, true);
       return;
@@ -75,7 +83,7 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
       let decided = null;
       if (request.previousId && request.brief && model) {
         const palette = viewer.current?.palette(flatOps(model.changes)) || [];
-        if (palette.length) decided = quickDecision("mesh", model.id, request.brief, palette).then((d) => ({ d, palette })).catch(() => null);
+        if (palette.length) decided = decide(request.brief, palette).then((d) => ({ d, palette })).catch(() => null);
       }
       const result = await savedModelFlow({ ...request, scene }, (update) => { last = update; onRun?.(update); say(`${update.label}…`); });
       const answer = decided ? await decided : null;
@@ -132,7 +140,7 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
         set({ model: { id: pick.id, title: pick.title, changes: [] } });
         return `Showing the 3D model: ${pick.title}.`;
       }
-      if (!caps.models) throw new Error("Making 3D models is switched off on the service.");
+      if (!caps?.models) throw new Error("Making 3D models is switched off on the service.");
       if (kind === "model_rebuild") {
         if (!model) throw new Error("There is no 3D model to rebuild yet.");
         gpuRun({ previousId: model.id, brief: text }, "", true);
@@ -144,9 +152,6 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
   }));
 
   if (!scene) return null;
-  if (!caps?.connected) {
-    return <Card title="3D model"><Note>3D models come from the design service, which is not connected on this site.</Note></Card>;
-  }
 
   return (
     <Card title="3D model" aside={viewerState === "loading" ? <span className="vf-muted">Loading…</span> : null} className="vfd-card">
@@ -177,10 +182,10 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
         </label>
       )}
       <div className="vf-control-row">
-        {model && caps.quickModels && <Button variant="primary" disabled={busy || viewerState !== "ready"} onClick={() => quickChange()}
+        {model && caps?.quickModels && <Button variant="primary" disabled={busy || viewerState !== "ready"} onClick={() => quickChange()}
           title="Gemini decides whether the change can be applied at once. It never starts a GPU run.">Quick change</Button>}
-        {model && caps.models && <Button disabled={busy} onClick={rebuild}>Rebuild</Button>}
-        {caps.models && <Button variant={model ? "plain" : "primary"} disabled={busy}
+        {model && caps?.models && <Button disabled={busy} onClick={rebuild}>Rebuild</Button>}
+        {caps?.models && <Button variant={model ? "plain" : "primary"} disabled={busy}
           onClick={() => gpuRun({ scene }, `Make a new 3D ${item.name.toLowerCase()}?`)}>Make a new 3D {item.name.toLowerCase()}</Button>}
       </div>
       <Status status={status} busy={busy} />
