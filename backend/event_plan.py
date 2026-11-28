@@ -25,16 +25,17 @@ from . import suppliers
 # Same ids and names as frontend/src/shell/catalog.js
 CATALOG = {
     "tshirt": "T-shirt", "hoodie": "Hoodie", "tote": "Tote bag", "sticker": "Laptop sticker", "mug": "Mug",
-    "sunglasses": "Sunglasses", "pin": "Enamel pin", "socks": "Socks", "bottle": "Water bottle",
+    "cap": "Cap", "sunglasses": "Sunglasses", "pin": "Enamel pin", "socks": "Socks", "bottle": "Water bottle",
+    "poster": "Poster",
 }
 ALIASES = {
     "t-shirt": "tshirt", "t shirt": "tshirt", "tee": "tshirt", "shirt": "tshirt", "hoody": "hoodie",
     "sweater": "hoodie", "sweatshirt": "hoodie", "tote bag": "tote", "bag": "tote", "laptop sticker": "sticker",
     "coffee mug": "mug", "cup": "mug", "shades": "sunglasses", "enamel pin": "pin", "badge": "pin",
-    "sock": "socks", "water bottle": "bottle",
+    "sock": "socks", "water bottle": "bottle", "hat": "cap", "baseball cap": "cap", "posters": "poster", "sign": "poster",
 }
 GARMENT_COLORS = {"black": "#1b1c1f", "white": "#f6f6f4", "sand": "#d8c9ac", "navy": "#22304f"}
-SOURCED = {"tshirt", "tote", "sticker", "mug"}  # covered by backend/supplier_data/toronto.json
+SOURCED = {"tshirt", "tote", "sticker", "mug", "poster"}  # covered by backend/supplier_data/toronto.json
 STEPS = ["organisation", "ideas", "design", "suppliers", "promotion"]
 STEP_ALIASES = {"organization": "organisation", "org": "organisation", "event": "organisation", "merch": "ideas",
                 "merch ideas": "ideas", "idea": "ideas", "designs": "design", "vendors": "suppliers",
@@ -57,7 +58,7 @@ def _demo() -> dict[str, Any]:  # mirrors demoProject() in project.js
     p = _empty()
     p["org"] = {"name": "Units", "eventType": "Hackathon", "date": (date.today() + timedelta(days=21)).isoformat(),
                 "headcount": "300", "budget": "8000"}
-    p["ideas"]["selected"] = ["tshirt", "sticker", "tote"]
+    p["ideas"]["selected"] = ["tshirt", "hoodie", "sticker", "tote"]
     return p
 
 
@@ -142,7 +143,7 @@ def _qty(item: str) -> int:
 def organisation(name="", event_type="", headcount=None, use_units_demo=False):
     if use_units_demo:
         return ("Loaded the Units demo: 300 builders, three weeks out, $8,000 budget, "
-                "with t-shirts, laptop stickers and tote bags."), [{"op": "load_demo"}, {"op": "route", "value": "#/flow/organisation"}]
+                "with t-shirts, hoodies, laptop stickers and tote bags."), [{"op": "load_demo"}, {"op": "route", "value": "#/flow/organisation"}]
     ops, said = [], []
     if name.strip():
         ops.append({"op": "set", "path": ["org", "name"], "value": name.strip()[:80]}); said.append(name.strip())

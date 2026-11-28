@@ -405,7 +405,7 @@ async def set_event_details(event_date: str = "", budget: float = -1, headcount:
 @mcp.tool()
 async def add_merch(item: str, quantity: int = 0, colour: str = "") -> str:
     """Step 2: add a merch item, optionally with a quantity and colour. Call once per item.
-    item: t-shirt, hoodie, tote bag, laptop sticker, mug, sunglasses, enamel pin, socks or water bottle.
+    item: t-shirt, hoodie, tote bag, laptop sticker, mug, cap, poster, sunglasses, enamel pin, socks or water bottle.
     quantity: how many (0 = use the headcount). colour: black, white, sand or navy.
     'Add 600 stickers and navy t-shirts' -> add_merch('sticker', 600), add_merch('t-shirt', 0, 'navy')."""
     return await _voice("add_merch", item=item, quantity=quantity or None, colour=colour)

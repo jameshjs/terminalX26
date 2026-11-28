@@ -9,7 +9,7 @@ export const STEPS = [
   { id: "organisation", title: "Organisation", blurb: "Who you are and what the event is" },
   { id: "ideas", title: "Merch ideas", blurb: "Pick what to make" },
   { id: "design", title: "Design", blurb: "Put your logo on each item" },
-  { id: "suppliers", title: "Suppliers", blurb: "Find who can make it, and ask for quotes" },
+  { id: "suppliers", title: "Suppliers", blurb: "Find makers and get quotes" },
   { id: "promotion", title: "Promotion", blurb: "Posters for the event" },
 ];
 
@@ -44,23 +44,26 @@ export function emptyProject() {
   };
 }
 
+// "Load demo event": Units (units.school), an AI-native online high school for teenage founders.
+// Only the name and audience come from Units; the event details are an example to show the flow.
 export function demoProject() {
   const p = emptyProject();
-  // Demo: Units (YC, the hackathon's lead sponsor), 300 builders, three weeks out so supplier
-  // lead times matter. The logo is served one-colour by /api/brand/units-logo.svg.
+  // Units (YC, the hackathon's lead sponsor), 300 builders, three weeks out so supplier lead times
+  // matter. The logo is drawn one-colour by /api/brand/units-logo.svg, like units.school does.
   const date = new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA");
   p.org = { name: "Units", eventType: "Hackathon", date, headcount: "300", budget: "8000" };
   p.brand.imports = [{ id: uid(), name: "Units logo", type: "image/svg+xml", primary: true, dataUrl: "/api/brand/units-logo.svg" }];
   p.brand.colors = ["#ffc816", "#161616"];
-  p.ideas.selected = ["tshirt", "sticker", "tote"];
-  p.venue.building = "Student Learning Centre";
-  p.venue.room = "Room 8 (8th floor)";
-  p.venue.address = "341 Yonge St, Toronto";
-  p.venue.directions = "Enter from Yonge St, take the elevators to floor 8.";
+  p.ideas.selected = ["tshirt", "hoodie", "sticker", "tote"];
+  p.venue.building = "Venue to be confirmed";
+  p.venue.room = "";
+  p.venue.address = "Toronto, ON";
+  p.venue.directions = "";
   p.venue.runSheet = [
     { id: uid(), time: "09:00", what: "Check-in and merch hand-out", who: "" },
-    { id: uid(), time: "10:00", what: "Opening talk", who: "" },
+    { id: uid(), time: "10:00", what: "Kickoff for teenage founders", who: "" },
     { id: uid(), time: "12:30", what: "Lunch", who: "" },
+    { id: uid(), time: "16:00", what: "Demo pitches", who: "" },
   ];
   return p;
 }

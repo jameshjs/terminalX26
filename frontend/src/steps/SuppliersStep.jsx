@@ -16,7 +16,7 @@ const PLAN_META = {
   one_stop: { label: "One-stop shop", why: "Fewest orders to manage" },
 };
 // Catalog ids the Toronto supplier list covers. Everything else goes straight to quote requests.
-const SOURCED = new Set(["tshirt", "tote", "sticker", "mug"]);
+const SOURCED = new Set(["tshirt", "tote", "sticker", "mug", "poster"]);
 const ITEM_NAME = { tshirt: "T-shirt", tote: "Tote bag", sticker: "Laptop sticker", mug: "Mug", poster: "Poster" };
 
 const money = (n, cents = true) => "$" + Number(n || 0).toLocaleString("en-CA", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });

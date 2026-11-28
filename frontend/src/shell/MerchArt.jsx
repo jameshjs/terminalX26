@@ -55,6 +55,19 @@ const SHAPES = {
       <rect x="150" y="96" width="100" height="266" rx="30" fill={c} />
     </g>
   ),
+  cap: (c) => (
+    <g fill={c}>
+      <path d="M110 250 Q110 120 200 116 Q290 120 290 250 Z" />
+      <path d="M100 246 Q200 230 300 246 L350 262 Q352 280 330 280 L110 270 Q96 262 100 246 Z" opacity="0.9" />
+      <circle cx="200" cy="118" r="8" opacity="0.8" />
+    </g>
+  ),
+  poster: (c) => (
+    <g>
+      <rect x="112" y="64" width="176" height="272" rx="2" fill={c} />
+      <rect x="112" y="64" width="176" height="272" rx="2" fill="none" stroke="#000" strokeOpacity="0.12" />
+    </g>
+  ),
   generic: (c) => <rect x="100" y="100" width="200" height="200" rx="24" fill={c} />,
 };
 
@@ -68,6 +81,8 @@ const AREAS = {
   pin: { Full: [140, 140, 120, 120] },
   socks: { Side: [168, 110, 64, 64] },
   bottle: { Side: [165, 170, 70, 70] },
+  cap: { Front: [165, 150, 70, 60], Side: [245, 190, 34, 34] },
+  poster: { Full: [132, 90, 136, 180] },
   generic: { Front: [140, 140, 120, 120] },
 };
 

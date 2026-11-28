@@ -14,6 +14,7 @@ html, body { margin: 0; }
   --ok-soft: #e3f3ea;
   --radius: 12px;
   --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --chrome-h: 60px;
 
   min-height: 100vh;
   background: var(--bg);
@@ -21,21 +22,21 @@ html, body { margin: 0; }
   font: 400 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
-@media (prefers-color-scheme: dark) {
-  .vf {
-    --bg: #111214;
-    --panel: #1a1b1e;
-    --stage: #24262a;
-    --line: #2f3136;
-    --ink: #f2f2ef;
-    --muted: #a5aab2;
-    --accent: #7d9bff;
-    --accent-ink: #0d1020;
-    --accent-soft: #1e2744;
-    --ok: #4cc38a;
-    --ok-soft: #173326;
-    color-scheme: dark;
-  }
+.vf.in-flow { --chrome-h: 165px; }
+/* Dark colours. Shell.jsx sets data-theme from the switch, or from the system setting by default. */
+.vf[data-theme="dark"] {
+  --bg: #111214;
+  --panel: #1a1b1e;
+  --stage: #24262a;
+  --line: #2f3136;
+  --ink: #f2f2ef;
+  --muted: #a5aab2;
+  --accent: #7d9bff;
+  --accent-ink: #0d1020;
+  --accent-soft: #1e2744;
+  --ok: #4cc38a;
+  --ok-soft: #173326;
+  color-scheme: dark;
 }
 .vf *, .vf *::before, .vf *::after { box-sizing: border-box; }
 :where(.vf) :where(h1, h2, h3, p, ol, ul, pre) { margin: 0; padding: 0; }
@@ -44,9 +45,14 @@ html, body { margin: 0; }
 .vf a:hover { text-decoration: underline; }
 .vf :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
+/* ---------- sticky chrome (top bar + flow stepper) ---------- */
+.vf-chrome {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--panel);
+}
+
 /* ---------- top bar ---------- */
 .vf-top {
-  position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 20px;
   height: 60px; padding: 0 max(24px, calc((100% - 1320px) / 2 + 24px));
   background: var(--panel); border-bottom: 1px solid var(--line);
@@ -61,26 +67,28 @@ html, body { margin: 0; }
 }
 .vf-nav a:hover { color: var(--ink); }
 .vf-nav a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
-.vf-top-actions { display: flex; gap: 4px; }
+.vf-top-actions { display: flex; gap: 4px; align-items: center; }
+.vf-theme { display: inline-flex; align-items: center; gap: 6px; }
+.vf-theme-icon { font-size: 15px; line-height: 1; }
 
 /* ---------- stepper (the flow) ---------- */
 .vf-stepper {
   display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--panel); border-bottom: 1px solid var(--line);
   /* line the steps up with the content column below */
-  padding: 18px max(24px, calc((100% - 1320px) / 2 + 24px));
+  padding: 12px max(24px, calc((100% - 1320px) / 2 + 24px));
 }
 .vf-stepper-item { position: relative; }
 .vf-stepper-item:not(:last-child)::after {
-  content: ""; position: absolute; top: 17px; left: 44px; right: 8px; height: 2px;
+  content: ""; position: absolute; top: 15px; left: 40px; right: 8px; height: 2px;
   background: var(--line);
 }
 .vf-stepper-item.done:not(:last-child)::after { background: var(--ok); }
-.vf-stepper-item a { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none !important; padding-right: 12px; }
+.vf-stepper-item a { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none !important; padding-right: 12px; }
 .vf-stepper-dot {
-  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
   border: 2px solid var(--line); background: var(--panel); color: var(--muted);
-  font-weight: 700; font-size: 14px;
+  font-weight: 700; font-size: 13px;
 }
 .vf-stepper-item.done .vf-stepper-dot { border-color: var(--ok); background: var(--ok); color: #fff; }
 .vf-stepper-item.current .vf-stepper-dot { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
@@ -114,7 +122,7 @@ html, body { margin: 0; }
 
 /* ---------- summary ---------- */
 .vf-summary {
-  position: sticky; top: 84px;
+  position: sticky; top: calc(var(--chrome-h) + 24px);
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px;
 }
 .vf-summary h2 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
