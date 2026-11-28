@@ -44,18 +44,21 @@ export function emptyProject() {
   };
 }
 
+// "Load demo event": Units (units.school), an AI-native online high school for teenage founders.
+// Only the name and audience come from Units; the event details are an example to show the flow.
 export function demoProject() {
   const p = emptyProject();
-  p.org = { name: "TMU Hackathon", eventType: "Hackathon", date: "2027-03-06", headcount: "350", budget: "6000" };
-  p.ideas.selected = ["tshirt", "sticker", "tote"];
-  p.venue.building = "Student Learning Centre";
-  p.venue.room = "Room 8 (8th floor)";
-  p.venue.address = "341 Yonge St, Toronto";
-  p.venue.directions = "Enter from Yonge St, take the elevators to floor 8.";
+  p.org = { name: "Units", eventType: "Hackathon", date: "2027-03-06", headcount: "120", budget: "3000" };
+  p.ideas.selected = ["tshirt", "hoodie", "sticker"];
+  p.venue.building = "Venue to be confirmed";
+  p.venue.room = "";
+  p.venue.address = "Toronto, ON";
+  p.venue.directions = "";
   p.venue.runSheet = [
     { id: uid(), time: "09:00", what: "Check-in and merch hand-out", who: "" },
-    { id: uid(), time: "10:00", what: "Opening talk", who: "" },
+    { id: uid(), time: "10:00", what: "Kickoff for teenage founders", who: "" },
     { id: uid(), time: "12:30", what: "Lunch", who: "" },
+    { id: uid(), time: "16:00", what: "Demo pitches", who: "" },
   ];
   return p;
 }
