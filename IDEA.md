@@ -64,7 +64,8 @@ Each step reads from one shared **Event Project** (organisation name, logo, colo
 - **Extraction:** the agent reads each supplier page and pulls out unit price tiers, MOQ, print method, lead time, and shipping options. Any field it cannot find is marked *"ask in email"*, never guessed.
 - **Cost calculator:** quantity × unit price + setup fees + shipping, compared side by side across suppliers and against the budget.
 - **Agentic email drafting:** one tailored quote-request email per supplier, with quantity, sizes, colours, print locations, deadline, and the logo attached. **The user reviews and approves every email before it is sent.**
-- **Engine:** Exa API for search and page contents, Gemini for extraction and drafting, and Gmail (or a copy-to-clipboard fallback) for sending.
+- **SMS outreach:** for suppliers who list a phone number, the agent drafts a short text asking for a quote or a callback, and sends follow-up reminders. Same rule: nothing is sent until the user approves it.
+- **Engine:** Exa API for search and page contents, Gemini for extraction and drafting, Gmail (or a copy-to-clipboard fallback) for email, and an SMS provider such as Twilio for texts.
 
 ---
 
@@ -93,7 +94,7 @@ Each step reads from one shared **Event Project** (organisation name, logo, colo
 | Posters & website | Poster + Website studios | Exist — need event templates |
 | Images, voice, SFX | ElevenLabs | Exists |
 | Supplier search | **Exa API** (`EXA_API_KEY`) | New |
-| Email outreach | Gemini drafting + Gmail API / clipboard fallback | New |
+| Email & SMS outreach | Gemini drafting + Gmail API / clipboard fallback + SMS provider (e.g. Twilio) | New |
 | App | FastAPI + WebSocket (`:8765`) + React/Vite (`:5173`) | Exists |
 
 **Rule:** the whole demo must still load without API keys, using the offline fallbacks and cached sample data.
@@ -112,36 +113,40 @@ Each step reads from one shared **Event Project** (organisation name, logo, colo
 
 ## 6. Team & work assignments
 
-Five people build the merch pipeline. Ishaq starts the event-planning side (food and logistics) in parallel, which is the first piece of Phase 2. Each person owns one area and its files, so we can work in parallel. `frontend/src/App.jsx` and `backend/studio_engine.py` are shared files: keep your edits there small (register your panel, add your state block) and tell the team chat when you change them.
+Three people have fixed areas. James, Ben, and Uzair are flexible: each one takes items from the **open work** list below, writes their name next to it in this file, and pushes, so two people don't pick the same thing. `frontend/src/App.jsx` and `backend/studio_engine.py` are shared files: keep your edits there small (register your panel, add your state block) and tell the team chat when you change them.
 
-### Merch pipeline
-
-| Owner | Area | What to build | Main files |
-|---|---|---|---|
-| **James** | Backend core + Step 1 — Ideation | The **Event Project** data model (org, logo, colours, event info, headcount, chosen merch, suppliers, emails), its API routes and WebSocket sync, and the 4-step navigation shell. Onboarding form (name, logo upload, event type, headcount, date, budget). Extract the logo colours. Gemini merch suggestions with reasons and cost bands. Custom-merch input. Pick list that feeds step 2. | `backend/studio_engine.py`, `backend/app.py`, `backend/planner.py`, `backend/ideation.py` (new), `frontend/src/steps/IdeationStep.jsx` (new) |
-| **Arjun** | Step 2 — 3D design | 3D models for T-shirt, hoodie, tote, sticker, mug, and sunglasses. Logo as a decal you can drag, scale, and rotate. Base and print colours. Front/back/sleeve placement. Voice commands for the 3D studio ("move the logo to the left chest") in the planner and `mcp_server.py`. PNG renders and print-ready logo export. | `frontend/src/steps/MerchStudio.jsx` (new), `frontend/src/studios/mini3d.js`, `mcp_server.py` |
-| **Kash** | Step 3 — Promotion | Event poster template that shows the merch renders. Wayfinding poster (building, room, arrows, QR code). Event website template (date, venue, schedule, merch, register). Stretch: promo reel with ElevenLabs narration. | `frontend/src/studios/PosterStudio.jsx`, `frontend/src/studios/WebsiteStudio.jsx` |
-| **Ben** | Step 4a — Supplier search & cost | Exa search for each merch item, filtered by location, MOQ, and turnaround. Extract price tiers, MOQ, lead time, and shipping into a standard supplier record. Cost calculator and comparison table against the budget. Cached sample results for offline demos. Make the search reusable for any supplier category (Ishaq uses it for caterers). | `backend/suppliers.py` (new), `frontend/src/steps/SuppliersStep.jsx` (new) |
-| **Uzair** | Step 4b — Outreach agent, demo & QA | Agent that drafts one quote-request email per supplier from the Event Project and supplier record. Review/approve/send UI with Gmail or clipboard fallback. Add `EXA_API_KEY` to setup, fix the hard-coded paths in `README.md`, write the demo script, and run rehearsals. | `backend/outreach.py` (new), `frontend/src/steps/OutreachStep.jsx` (new), `README.md`, `.env.example` |
-
-### Event planning (outside the merch pipeline)
+### Fixed areas
 
 | Owner | Area | What to build | Main files |
 |---|---|---|---|
-| **Ishaq** | Food & logistics | **Food:** meal plan from headcount and schedule (how many meals and snacks, quantities per person), a dietary-needs summary (vegetarian, vegan, halal, allergies) from registration data, caterer search (reusing Ben's supplier search) and catering quote emails (reusing Uzair's outreach agent), and food cost against the budget. **Logistics:** event timeline and run sheet, room and venue checklist, merch delivery tracking (supplier, ETA, received yes/no), check-in and merch hand-out plan, volunteer shifts, and where each wayfinding poster goes. | `backend/event_planner.py` (new), `frontend/src/steps/EventPlanStep.jsx` (new) |
+| **Arjun** | Step 2 — 3D design | 3D models for T-shirt, hoodie, tote, sticker, mug, and sunglasses. Logo as a decal you can drag, scale, and rotate. Base and print colours. Front/back/sleeve placement. Voice commands for the 3D studio ("move the logo to the left chest"). PNG renders and print-ready logo export. | `frontend/src/steps/MerchStudio.jsx` (new), `frontend/src/studios/mini3d.js`, `mcp_server.py` |
+| **Kash** | Step 4 — Supplier search, outreach & SMS | Exa search for each merch item, filtered by location, MOQ, and turnaround. Extract price tiers, MOQ, lead time, shipping, contact email, and phone into a standard supplier record. Cost calculator and comparison against the budget. Agent that drafts one quote-request email per supplier, plus SMS for suppliers with a phone number (quote request and follow-up reminders). Review/approve/send UI. Cached sample results for offline demos. Make search and outreach reusable for any category (Ishaq uses them for caterers). | `backend/suppliers.py` (new), `backend/outreach.py` (new), `frontend/src/steps/SuppliersStep.jsx` (new), `frontend/src/steps/OutreachStep.jsx` (new) |
+| **Ishaq** | Event planning — food & logistics | **Food:** meal plan from headcount and schedule, dietary-needs summary (vegetarian, vegan, halal, allergies), caterer search and outreach (reusing Kash's search and outreach), and food cost against the budget. **Logistics:** event timeline and run sheet, room and venue checklist, merch delivery tracking (supplier, ETA, received yes/no), check-in and merch hand-out plan, volunteer shifts, and where each wayfinding poster goes. | `backend/event_planner.py` (new), `frontend/src/steps/EventPlanStep.jsx` (new) |
+
+### Open work (James, Ben, Uzair — pick any)
+
+Write your name in the **Taken by** column before you start.
+
+| Area | What to build | Main files | Taken by |
+|---|---|---|---|
+| Backend core | The **Event Project** data model (org, logo, colours, event info, headcount, chosen merch, suppliers, messages, food, logistics), API routes, WebSocket sync, and the 4-step navigation shell. **Do this first: everyone else depends on it.** | `backend/studio_engine.py`, `backend/app.py` | |
+| Step 1 — Ideation | Onboarding form (name, logo upload, event type, headcount, date, budget). Extract the logo colours. Gemini merch suggestions with reasons and cost bands. Custom-merch input. Pick list that feeds step 2. | `backend/ideation.py` (new), `frontend/src/steps/IdeationStep.jsx` (new) | |
+| Step 3 — Promotion | Event poster that shows the merch renders. Wayfinding poster (building, room, arrows, QR code). Event website (date, venue, schedule, merch, register). Stretch: promo reel with ElevenLabs narration. | `frontend/src/studios/PosterStudio.jsx`, `frontend/src/studios/WebsiteStudio.jsx` | |
+| Planner & voice | Update the Gemini planner prompt and offline fallback for merch and event commands. Add matching MCP tools for VoiceOS. | `backend/planner.py`, `mcp_server.py` | |
+| Demo & QA | Fix the hard-coded paths in `README.md`, add `EXA_API_KEY` and SMS keys to `.env.example`, write the demo script, record a backup video, and run rehearsals. | `README.md`, `.env.example`, `start.sh` | |
+| Pitch | Pitch slides and the story for the judges. | — | |
 
 ### Hand-offs (agree on these first)
 
-- **James → everyone (day 1):** the Event Project JSON shape and the API routes, so everyone can build against them with fake data. Ishaq adds the `food` and `logistics` blocks with James.
-- **James → Arjun:** the chosen-merch list format (item type, colour, notes).
-- **Arjun → Kash, Uzair:** render PNGs and the print-ready logo file, at known paths in the Event Project.
-- **Ben → Uzair, Ishaq:** the supplier record format (name, URL, contact email, price tiers, MOQ, lead time, shipping, missing fields) and a search function that takes any category.
-- **Uzair → Ishaq:** the outreach agent as a function Ishaq can call for caterer emails.
-- **Kash ↔ Ishaq:** venue, room, and schedule details for the website and wayfinding posters.
+- **Backend core → everyone (day 1):** the Event Project JSON shape and the API routes, so everyone can build against fake data. Ishaq adds the `food` and `logistics` blocks.
+- **Ideation → Arjun:** the chosen-merch list format (item type, colour, notes).
+- **Arjun → Promotion, Kash:** render PNGs and the print-ready logo file, at known paths in the Event Project.
+- **Kash → Ishaq:** the supplier record format and search/outreach functions that take any category.
+- **Promotion ↔ Ishaq:** venue, room, and schedule details for the website and wayfinding posters.
 
 ### Working agreement
 
-- One branch per owner (for example `arjun/merch-studio`), and open PRs into `main`.
+- One branch per person (for example `arjun/merch-studio`), merged into `main` when it works.
 - Nothing may require an API key to load: every step needs an offline fallback or cached sample data.
-- No email is sent without the user clicking **Approve**.
+- No email or SMS is sent without the user clicking **Approve**.
 - Supplier prices come only from real pages. If a price is unknown, mark it unknown instead of inventing it.
