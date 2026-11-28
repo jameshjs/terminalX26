@@ -1,7 +1,7 @@
 // Promotion add-on (Kash): event images sized for Luma and LinkedIn, downloadable as PNG.
 // Uses the same brand colours, logo and merch art as the posters above.
 import React, { useRef, useState } from "react";
-import { Button, Card, Note, slug } from "../shell/ui.jsx";
+import { Button, Note, slug } from "../shell/ui.jsx";
 import MerchArt, { isDark } from "../shell/MerchArt.jsx";
 import { GARMENT_COLORS } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
@@ -127,16 +127,17 @@ function FormatCard({ f, project, items, update }) {
     }
   };
   return (
-    <Card title={`${f.platform} · ${f.name}`} aside={<span className="vf-muted">{f.w} × {f.h}</span>} className="vf-social-card">
-      <div className="vf-social-frame" style={{ aspectRatio: `${f.w} / ${f.h}` }}>
+    <figure className="vf-social-card">
+      <div className="vf-social-frame">
         <SocialArt f={f} project={project} items={items} refEl={ref} />
       </div>
+      <figcaption><strong>{f.platform}</strong> {f.name.toLowerCase()} <span className="vf-muted">{f.w} × {f.h}</span></figcaption>
       <div className="vf-control-row">
         <Button variant="primary" onClick={() => run(false)} disabled={state === "working"}>{state === "working" ? "Rendering…" : "Download PNG"}</Button>
-        <Button variant="secondary" onClick={() => run(true)} disabled={state === "working"}>{state === "saved" ? "Saved" : "Save to Assets"}</Button>
+        <Button variant="plain" onClick={() => run(true)} disabled={state === "working"}>{state === "saved" ? "Saved to Assets" : "Save to Assets"}</Button>
         {state === "error" && <span className="vf-muted">Couldn't render. Try again.</span>}
       </div>
-    </Card>
+    </figure>
   );
 }
 
@@ -144,7 +145,7 @@ export default function SocialKit({ project, update, items }) {
   return (
     <section className="vf-section">
       <h2 className="vf-section-title">Images for Luma and LinkedIn</h2>
-      <Note>Each image is sized for where it goes. They use your brand colours, logo, headline and merch designs.</Note>
+      <Note>Sized for each platform, from your brand colours, logo, headline and merch designs.</Note>
       <div className="vf-social-grid">
         {SOCIAL_FORMATS.map((f) => <FormatCard key={f.id} f={f} project={project} items={items} update={update} />)}
       </div>

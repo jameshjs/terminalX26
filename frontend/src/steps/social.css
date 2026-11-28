@@ -1,4 +1,11 @@
-/* Promotion: social images (SocialKit.jsx). Uses the shell's tokens. */
-.vf-social-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
-.vf-social-frame { width: 100%; max-height: 420px; display: grid; place-items: center; background: var(--stage); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
-.vf-social-frame .vf-social-svg { width: 100%; height: 100%; display: block; }
+/* Promotion: social images (SocialKit.jsx). Uses the shell's tokens. Previews sit on the
+   stage colour with no card chrome, so the images themselves carry the section. */
+.vf-social-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: end; margin-top: 4px; }
+.vf-social-card { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.vf-social-frame { background: var(--stage); border-radius: 10px; padding: 14px; display: grid; place-items: center; }
+.vf-social-frame .vf-social-svg { width: 100%; height: auto; max-height: 300px; display: block; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.10); }
+.vf-social-card figcaption { font-size: 14px; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; order: -0; }
+.vf-social-card figcaption .vf-muted { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.vf-social-card .vf-control-row { gap: 4px; }
+@media (max-width: 1100px) { .vf-social-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .vf-social-grid { grid-template-columns: 1fr; } }
