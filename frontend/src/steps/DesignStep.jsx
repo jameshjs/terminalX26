@@ -5,6 +5,22 @@ import MerchArt, { exportSvg } from "../shell/MerchArt.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
 
+// Shrink generated artwork (often 1 MB+) so it fits in browser storage with the rest of the project.
+function shrink(dataUrl, max = 640) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/webp", 0.85));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 const LIMIT = 90;
 
 export default function DesignStep({ project, update }) {
@@ -12,6 +28,7 @@ export default function DesignStep({ project, update }) {
   const [activeId, setActiveId] = useState(items[0]?.id);
   const svgRef = useRef(null);
   const drag = useRef(null);
+  const [art, setArt] = useState({ busy: false, note: "", hint: "" });
 
   if (!items.length) {
     return (
@@ -25,6 +42,30 @@ export default function DesignStep({ project, update }) {
   const d = { color: GARMENT_COLORS[1].hex, area: item.areas[0], scale: 1, dx: 0, dy: 0, versions: 0, ...project.designs[item.id] };
   const set = (patch) => update("designs", (all) => ({ ...all, [item.id]: { ...d, ...patch } }));
   const logo = primaryLogo(project)?.dataUrl;
+
+  // Gemini artwork for this item (POST /api/merch/artwork). Any failure keeps the logo.
+  const generateArtwork = async () => {
+    setArt({ busy: true, note: "" });
+    try {
+      const resp = await fetch("/api/merch/artwork", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          item: item.name, eventName: project.org.name, eventType: project.org.eventType,
+          colors: project.brand.colors.slice(0, 6), logoDataUrl: logo, prompt: art.hint,
+        }),
+        signal: AbortSignal.timeout(150000),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (data.source !== "gemini" || !data.imageDataUrl) throw new Error(data.reason || "fallback");
+      const artwork = await shrink(data.imageDataUrl);
+      set({ artwork });
+      addAsset(update, { kind: "artwork", title: `${item.name} · Gemini artwork`, itemId: item.id, step: "design", dataUrl: artwork });
+      setArt((a) => ({ ...a, busy: false, note: "" }));
+    } catch {
+      setArt((a) => ({ ...a, busy: false, note: "Gemini unavailable, using your logo." }));
+    }
+  };
   const colours = [...GARMENT_COLORS, ...project.brand.colors.slice(0, 3).map((hex, i) => ({ id: `brand-${i}`, name: `Brand ${i + 1}`, hex }))];
 
   const toSvg = (e) => {
@@ -84,6 +125,7 @@ export default function DesignStep({ project, update }) {
           color={d.color}
           area={d.area}
           logo={logo}
+          artwork={d.artwork}
           mark={initials(project.org.name)}
           accent={brandColor(project)}
           scale={d.scale}
@@ -116,6 +158,16 @@ export default function DesignStep({ project, update }) {
         </label>
         <div className="vf-control-row">
           <Button variant="plain" onClick={() => set({ dx: 0, dy: 0, scale: 1 })}>Reset position</Button>
+        </div>
+        <div className="vf-control">
+          <span className="vf-label">Gemini artwork</span>
+          <input type="text" placeholder="Style hint: retro, neon, minimal…" value={art.hint} maxLength={120}
+            aria-label="Style hint for Gemini artwork" onChange={(e) => setArt((a) => ({ ...a, hint: e.target.value }))} />
+          <Button variant="secondary" className="vf-wide" onClick={generateArtwork} disabled={art.busy}>
+            {art.busy ? "Generating artwork…" : "Generate artwork with Gemini"}
+          </Button>
+          {d.artwork && <Button variant="plain" onClick={() => set({ artwork: null })}>Use my logo instead</Button>}
+          {art.note && <Note>{art.note}</Note>}
         </div>
         <Button variant="primary" className="vf-wide" onClick={save}>
           {d.saved ? `Save as version ${(d.versions || 0) + 1}` : "Save design"}

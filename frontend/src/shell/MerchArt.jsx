@@ -1,6 +1,53 @@
 // 2D merch mockups drawn in SVG (viewBox 0 0 400 400).
 // The Design step owner can replace the stage with a 3D model; posters keep using these.
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
+
+// Fabric items get a woven texture; hard goods (mug, bottle, pin, sticker, poster) don't.
+const FABRIC = new Set(["tee", "hoodie", "tote", "socks", "cap"]);
+
+// Seams and folds drawn over each shape, low opacity so they read as stitching and creases.
+const DETAILS = {
+  tee: (
+    <g fill="none">
+      <path d="M165 46 Q200 86 235 46" strokeWidth="3" strokeOpacity="0.35" />
+      <path d="M168 50 Q200 80 232 50" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" />
+      <path d="M82 164 L54 112" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.35" transform="translate(9 -4)" />
+      <path d="M318 164 L346 112" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.35" transform="translate(-9 -4)" />
+      <path d="M112 342 L288 342" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.35" />
+      <path d="M140 250 Q150 290 138 330" strokeWidth="2" strokeOpacity="0.12" />
+      <path d="M262 240 Q252 285 266 330" strokeWidth="2" strokeOpacity="0.12" />
+      <path d="M128 150 Q140 175 126 205" strokeWidth="2" strokeOpacity="0.10" />
+    </g>
+  ),
+  hoodie: (
+    <g fill="none">
+      <path d="M186 92 L182 150 M214 92 L218 150" strokeWidth="2.5" strokeOpacity="0.4" />
+      <path d="M110 342 L290 342" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.35" />
+      <path d="M150 290 L250 290" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" />
+      <path d="M142 250 Q152 290 140 330" strokeWidth="2" strokeOpacity="0.12" />
+      <path d="M260 245 Q250 288 264 330" strokeWidth="2" strokeOpacity="0.12" />
+    </g>
+  ),
+  tote: (
+    <g fill="none">
+      <path d="M110 156 L290 156" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" />
+      <path d="M150 200 Q160 270 146 340" strokeWidth="2" strokeOpacity="0.10" />
+      <path d="M254 200 Q246 270 258 340" strokeWidth="2" strokeOpacity="0.10" />
+    </g>
+  ),
+  cap: (
+    <g fill="none">
+      <path d="M200 120 Q170 170 168 248 M200 120 Q230 170 232 248" strokeWidth="1.5" strokeOpacity="0.3" />
+      <path d="M104 248 Q200 236 296 248" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" />
+    </g>
+  ),
+  socks: <path d="M150 96 L250 96" fill="none" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" />,
+  mug: <path d="M126 140 L126 316" fill="none" stroke="#fff" strokeWidth="8" strokeOpacity="0.18" strokeLinecap="round" />,
+  bottle: <path d="M166 126 L166 340" fill="none" stroke="#fff" strokeWidth="7" strokeOpacity="0.2" strokeLinecap="round" />,
+};
+
+// Where the item sits, for its drop shadow: [cx, cy, rx].
+const SHADOW = { tee: [200, 360, 110], hoodie: [200, 362, 110], tote: [200, 360, 96], mug: [210, 342, 100], bottle: [200, 368, 58], cap: [214, 284, 120], socks: [240, 366, 90] };
 
 const SHAPES = {
   tee: (c) => (
@@ -99,25 +146,51 @@ export function isDark(hex) {
 }
 
 const MerchArt = forwardRef(function MerchArt(
-  { shape = "generic", color = "#f6f6f4", area, logo, mark = "VF", accent = "#1f4fd8",
+  { shape = "generic", color = "#f6f6f4", area, logo, artwork, mark = "VF", accent = "#1f4fd8",
     scale = 1, dx = 0, dy = 0, showPrintArea = false, onLogoPointerDown, title, className, ...rest },
   ref
 ) {
+  const uid = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const draw = SHAPES[shape] || SHAPES.generic;
   const [bx, by, bw, bh] = printBox(shape, area);
   const w = bw * scale, h = bh * scale;
   const x = bx + (bw - w) / 2 + dx, y = by + (bh - h) / 2 + dy;
-  const markInk = isDark(color) ? "#f6f6f4" : "#16181c";
+  const dark = isDark(color);
+  const markInk = dark ? "#f6f6f4" : "#16181c";
+  const shadow = SHADOW[shape];
+  const print = artwork || logo;
+  // Ink sits in the fabric: multiply on light colours; on dark ones multiply would hide it.
+  const inkStyle = { mixBlendMode: dark ? "normal" : "multiply", opacity: 0.94 };
 
   return (
     <svg ref={ref} viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={title || "Merch mockup"} {...rest}>
-      <g stroke={isDark(color) ? "#5b5f66" : "rgba(0,0,0,0.18)"} strokeWidth="1.5">{draw(color)}</g>
+      <defs>
+        <radialGradient id={`${uid}-shade`} cx="50%" cy="42%" r="65%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
+          <stop offset="55%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0.28" />
+        </radialGradient>
+        <radialGradient id={`${uid}-shadow`}>
+          <stop offset="0%" stopColor="#000" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0" />
+        </radialGradient>
+        <filter id={`${uid}-weave`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="noise" />
+          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0" result="grain" />
+          <feComposite in="grain" in2="SourceAlpha" operator="in" />
+        </filter>
+      </defs>
+      {shadow && <ellipse data-shadow="" cx={shadow[0]} cy={shadow[1]} rx={shadow[2]} ry={shadow[2] * 0.12} fill={`url(#${uid}-shadow)`} />}
+      <g stroke={dark ? "#5b5f66" : "rgba(0,0,0,0.18)"} strokeWidth="1.5">{draw(color)}</g>
+      {FABRIC.has(shape) && <g opacity="0.14" filter={`url(#${uid}-weave)`} style={{ mixBlendMode: "multiply" }}>{draw("#000")}</g>}
+      <g stroke="none">{draw(`url(#${uid}-shade)`)}</g>
+      {DETAILS[shape] && <g stroke={dark ? "#fff" : "#000"}>{DETAILS[shape]}</g>}
       {showPrintArea && (
         <rect data-guide="" x={bx} y={by} width={bw} height={bh} fill="none" stroke={markInk} strokeOpacity="0.45" strokeDasharray="5 4" strokeWidth="1.5" />
       )}
       <g onPointerDown={onLogoPointerDown} style={onLogoPointerDown ? { cursor: "grab" } : undefined}>
-        {logo ? (
-          <image href={logo} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
+        {print ? (
+          <image href={print} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet" style={inkStyle} />
         ) : (
           <g>
             <circle cx={x + w / 2} cy={y + h * 0.36} r={Math.min(w, h) * 0.26} fill={accent} />
