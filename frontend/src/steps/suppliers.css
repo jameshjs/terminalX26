@@ -1,15 +1,19 @@
 /* Step 4 (Suppliers). Built on the shell's tokens (shell/shell.css): fewer boxes, hairlines,
    tabular figures for money, one primary action per area. */
 .vf-sup { --warn: #b26a00; --bad: #c2410c; display: flex; flex-direction: column; gap: 28px; }
-@media (prefers-color-scheme: dark) { .vf-sup { --warn: #f0b44c; --bad: #ff8a5c; } }
+.vf[data-theme="dark"] .vf-sup { --warn: #f0b44c; --bad: #ff8a5c; }
 .vf-sup-dim { color: var(--muted); }
 .vf-sup-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vf-sup-h { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; letter-spacing: .01em; }
 
 /* ---- order bar */
-.vf-sup-order { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 14px; }
+.vf-sup-order {
+  background-color: var(--panel); background-image: var(--panel-sheen);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 14px;
+  box-shadow: var(--glass-shadow); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
 .vf-sup-order-items { display: flex; flex-wrap: wrap; gap: 8px; }
-.vf-sup-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-weight: 500; }
+.vf-sup-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--input-bg); font-weight: 500; }
 .vf .vf-sup .vf-sup-order .vf-sup-chip input.vf-sup-in { width: 72px; min-height: 32px; height: 32px; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .vf-sup-chip em { font-style: normal; font-size: 12px; color: var(--muted); }
 .vf-sup-order-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
@@ -26,10 +30,15 @@
 
 /* ---- plan scoreboard */
 .vf-sup-plan-view { display: flex; flex-direction: column; }
-.vf-sup-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); margin-bottom: 18px; }
+.vf-sup-plans {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  background-color: var(--panel); background-image: var(--panel-sheen); margin-bottom: 18px;
+  box-shadow: var(--glass-shadow); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
 .vf-sup-plan { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px 16px; position: relative; color: var(--ink); }
 .vf-sup-plan + .vf-sup-plan { border-left: 1px solid var(--line); }
-.vf-sup-plan:hover { background: var(--bg); }
+.vf-sup-plan:hover { background-color: var(--panel-hover); }
 .vf-sup-plan:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .vf-sup-plan.on { background: var(--accent-soft); }
 .vf-sup-plan.on::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
@@ -87,10 +96,14 @@
 /* ---- outreach */
 .vf-sup-outreach-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .vf-sup-outreach-note { font-size: 13px; margin: 4px 0 12px; }
-.vf-sup-requests { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.vf-sup-requests {
+  list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  background-color: var(--panel); background-image: var(--panel-sheen); overflow: hidden;
+  box-shadow: var(--glass-shadow); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
 .vf-sup-req + .vf-sup-req { border-top: 1px solid var(--line); }
 .vf-sup-req-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto 16px; gap: 14px; align-items: center; padding: 14px 18px; }
-.vf-sup-req-head:hover { background: var(--bg); }
+.vf-sup-req-head:hover { background-color: var(--panel-hover); }
 .vf-sup-req-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .vf-sup-req-name { font-weight: 600; }
 .vf-sup-req-what { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

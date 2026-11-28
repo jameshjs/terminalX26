@@ -21,8 +21,9 @@
 .vf-voice-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center;
   background: transparent; color: var(--bg); opacity: .7; cursor: pointer; }
 .vf-voice-icon:hover, .vf-voice-icon[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, var(--bg) 14%, transparent); }
-.vf-voice-log { position: relative; align-self: stretch; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
-  padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,.18); display: grid; gap: 8px; max-height: 32vh; overflow: auto; font-size: 14px; }
+.vf-voice-log { position: relative; align-self: stretch; background-color: var(--panel); background-image: var(--panel-sheen); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px; box-shadow: var(--glass-shadow); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  display: grid; gap: 8px; max-height: 32vh; overflow: auto; font-size: 14px; }
 .vf-voice-log p { margin: 0; }
 .vf-voice-log span { display: block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
 .vf-voice-you { color: var(--muted); padding-right: 24px; }

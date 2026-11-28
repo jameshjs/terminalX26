@@ -12,6 +12,16 @@ The product design is the **main flow** (Organisation → Merch ideas → Design
 
 The earlier design brief and screens in [`design/`](design/) and [`merch-studio/`](merch-studio/) are **superseded** and kept only for reference.
 
+### Screenshots
+
+**Dark mode**
+
+![VoiceForge Dark Mode UI](docs/screenshots/ui-dark.jpg)
+
+**Light mode**
+
+![VoiceForge Light Mode UI](docs/screenshots/ui-light.jpg)
+
 ## System Architecture
 
 ```
