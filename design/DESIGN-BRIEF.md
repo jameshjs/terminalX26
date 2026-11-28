@@ -1,3 +1,5 @@
+> **Superseded.** This was an earlier design direction. The product design is now the main flow and three tabs described in [`IDEA.md`](../IDEA.md) (section 2). Don't build new work from this brief.
+
 # VoiceForge — UI design brief
 
 VoiceForge is a voice-driven **merch design studio**: you say what merch you want (T-shirts, hoodies, stickers, tote bags, mugs, caps, phone cases, posters) and it designs it, as single products or as a coordinated drop. 3D printing (keychains, pins, figurines, phone stands) is the second pillar.

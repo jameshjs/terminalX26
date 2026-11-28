@@ -6,29 +6,11 @@ Upload your logo, describe your event, and VoiceForge takes you through four ste
 
 The current codebase is the VoiceForge OS studio app (VoiceOS MCP, Google Vertex AI planner, ElevenLabs, Three.js studios), which the merch pipeline is built on. The sections below describe how to run that app today.
 
-## UI Redesign Preview (Merch Studio)
+## Product design
 
-This repository includes a static, clickable design preview of a new merch-first interface for VoiceForge, in [`design/preview/`](design/preview/). The direction is VoiceForge as a voice-driven merch design studio: you say what you want made, starting from six broad categories on Home (Clothing, Bags and accessories, Stickers and prints, Home and drinkware, 3D printed, Something else). Every screen has a light and a dark version, and the button at the top right of each preview page switches between them.
+The product design is the **main flow** (Organisation → Merch ideas → Design → Suppliers → Promotion) plus three tabs (**Brand imports**, **Assets**, **Venue**), described in [`IDEA.md`](./IDEA.md). It has not been built yet.
 
-To view it, open [`design/preview/index.html`](design/preview/index.html) (or `Main.html`) in a browser. No build step or server is needed.
-
-| Screen | What it shows |
-|---|---|
-| Home | "What are we making?", the six starting categories, and the current drop, Tokyo Jazz Festival — Drop 01 |
-| Merch Studio | A large T-shirt mockup with print areas (Front, Back, Left chest, Sleeve), garment colours, graphic size and position, matching products, and PNG / SVG / PDF export |
-| Collections | The Drop 01 collection: T-shirt, hoodie, sticker, tote bag and mug sharing one design, with one item marked for review and a print-ready pack export |
-| Brand Kit | The festival's colours, type and logo versions, where the kit is used, and brand sheet PDF / tokens JSON export |
-| 3D Print | A keychain model with material, print settings, printability checks, and STL / 3MF export |
-| Venue (beta) | An aerial drawing of the festival venue with the drop's branding and merch in place, plus an eye-level view from the crowd |
-
-The visual tokens and layout rules are in [`design/DESIGN-BRIEF.md`](design/DESIGN-BRIEF.md). The principle is restraint: the merch is the focus, with a few clear controls beside it and no dashboard clutter.
-
-Limits of the preview:
-
-- It is a design preview only. Moving between the screens and the light/dark switch work; nothing else does.
-- No merch is designed or exported.
-- The Venue 3D view is a drawing, not a live 3D scene.
-- The application code (`frontend/` and `backend/`) is still the earlier multi-studio app described in the rest of this README. The redesign has not been built into it.
+The earlier design brief and screens in [`design/`](design/) and [`merch-studio/`](merch-studio/) are **superseded** and kept only for reference.
 
 ## System Architecture
 
@@ -110,7 +92,7 @@ Click **VoiceOS & APIs** in the top-right corner of the web app (or edit `.env` 
 
 The repo deploys as one Render web service from [`render.yaml`](./render.yaml): the `Dockerfile` builds the frontend, then runs the FastAPI backend on Render's `$PORT`.
 
-- **`/`** serves the redesigned UI from [`merch-studio/`](./merch-studio/). Its **Create** and **Revise** buttons need the merch design service on port 4174, which is not deployed, so on Render they report that the service is not reachable.
+- **`/`** serves the earlier, superseded screens from [`merch-studio/`](./merch-studio/) until the new design is built. Their **Create** and **Revise** buttons need the merch design service on port 4174, which is not deployed, so on Render they report that the service is not reachable.
 - **`/legacy/`** serves the earlier multi-studio app built from `frontend/`.
 - **`/api`**, **`/ws`** and **`/generated`** are the backend, as before.
 

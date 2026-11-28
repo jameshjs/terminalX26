@@ -1,3 +1,5 @@
+> **Superseded.** This was an earlier design direction. The product design is now the main flow and three tabs described in [`IDEA.md`](../IDEA.md) (section 2). Don't build new work from this folder.
+
 # Merch Studio (working copy of the redesigned UI)
 
 The redesigned VoiceForge screens from [`design/preview/`](../design/preview/), with Merch Studio
