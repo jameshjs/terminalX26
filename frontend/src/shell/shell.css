@@ -21,21 +21,20 @@ html, body { margin: 0; }
   font: 400 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
-@media (prefers-color-scheme: dark) {
-  .vf {
-    --bg: #111214;
-    --panel: #1a1b1e;
-    --stage: #24262a;
-    --line: #2f3136;
-    --ink: #f2f2ef;
-    --muted: #a5aab2;
-    --accent: #7d9bff;
-    --accent-ink: #0d1020;
-    --accent-soft: #1e2744;
-    --ok: #4cc38a;
-    --ok-soft: #173326;
-    color-scheme: dark;
-  }
+/* Dark colours. Shell.jsx sets data-theme from the switch, or from the system setting by default. */
+.vf[data-theme="dark"] {
+  --bg: #111214;
+  --panel: #1a1b1e;
+  --stage: #24262a;
+  --line: #2f3136;
+  --ink: #f2f2ef;
+  --muted: #a5aab2;
+  --accent: #7d9bff;
+  --accent-ink: #0d1020;
+  --accent-soft: #1e2744;
+  --ok: #4cc38a;
+  --ok-soft: #173326;
+  color-scheme: dark;
 }
 .vf *, .vf *::before, .vf *::after { box-sizing: border-box; }
 :where(.vf) :where(h1, h2, h3, p, ol, ul, pre) { margin: 0; padding: 0; }
@@ -61,7 +60,9 @@ html, body { margin: 0; }
 }
 .vf-nav a:hover { color: var(--ink); }
 .vf-nav a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
-.vf-top-actions { display: flex; gap: 4px; }
+.vf-top-actions { display: flex; gap: 4px; align-items: center; }
+.vf-theme { display: inline-flex; align-items: center; gap: 6px; }
+.vf-theme-icon { font-size: 15px; line-height: 1; }
 
 /* ---------- stepper (the flow) ---------- */
 .vf-stepper {

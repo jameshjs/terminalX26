@@ -16,6 +16,9 @@ export const CATALOG = [
   { id: "mug", name: "Mug", group: "Standard", shape: "mug", cost: "Medium",
     reason: "Sits on desks long after the event. Better for smaller groups.",
     areas: ["Side"] },
+  { id: "cap", name: "Cap", group: "Standard", shape: "cap", cost: "Medium",
+    reason: "Easy to wear all day, and it shows the logo in every photo.",
+    areas: ["Front", "Side"] },
   { id: "sunglasses", name: "Sunglasses", group: "Creative", shape: "sunglasses", cost: "Low",
     reason: "Unexpected and fun, and great in event photos.",
     areas: ["Arm"] },
@@ -28,6 +31,9 @@ export const CATALOG = [
   { id: "bottle", name: "Water bottle", group: "Creative", shape: "bottle", cost: "Medium",
     reason: "Useful through a long event, and it cuts down on plastic cups.",
     areas: ["Side"] },
+  { id: "poster", name: "Art poster", group: "Creative", shape: "poster", cost: "Low",
+    reason: "A keepsake print people can put on their wall after the event.",
+    areas: ["Full"] },
 ];
 
 export const GARMENT_COLORS = [

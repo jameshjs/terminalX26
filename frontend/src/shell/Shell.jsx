@@ -32,6 +32,33 @@ const FLOW_IO = {
   promotion: { uses: ["Merch designs from Design", "Building and room from Venue"], gives: "Event and wayfinding posters, saved to Assets" },
 };
 
+const THEME_KEY = "voiceforge.theme";
+const systemTheme = () => (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+// Light/dark switch. Follows the system until the user picks one, then remembers it.
+function useTheme() {
+  const [choice, setChoice] = useState(() => localStorage.getItem(THEME_KEY));
+  const [system, setSystem] = useState(systemTheme);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    const on = () => setSystem(mq.matches ? "dark" : "light");
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const theme = choice || system;
+  useEffect(() => {
+    document.documentElement.style.colorScheme = theme;
+    document.documentElement.style.background = theme === "dark" ? "#111214" : "#f5f5f2";
+  }, [theme]);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_KEY, next);
+    setChoice(next);
+  };
+  return [theme, toggle];
+}
+
 function parseHash() {
   const h = window.location.hash.replace(/^#\/?/, "");
   const [view, id] = h.split("/");
@@ -45,6 +72,7 @@ export default function Shell() {
   const [route, setRoute] = useState(parseHash);
   const [lastStep, setLastStep] = useState("organisation");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [theme, toggleTheme] = useTheme();
 
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
@@ -70,7 +98,7 @@ export default function Shell() {
   const props = { project, update };
 
   return (
-    <div className="vf">
+    <div className="vf" data-theme={theme}>
       <header className="vf-top">
         <a className="vf-wordmark" href="#/flow">
           <span className="vf-logo-dot" aria-hidden="true" />
@@ -88,6 +116,11 @@ export default function Shell() {
           ))}
         </nav>
         <div className="vf-top-actions">
+          <Button variant="plain" className="vf-theme" onClick={toggleTheme} aria-pressed={theme === "light"}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+            <span className="vf-theme-icon" aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </Button>
           <Button variant="plain" onClick={() => { replace(demoProject()); window.location.hash = "#/flow/organisation"; }}>
             Load demo event
           </Button>
