@@ -31,6 +31,7 @@ from .pipelines import (
 )
 from .planner import execute_plan_steps, is_vertex_configured, plan_with_vertex_ai
 from .studio_engine import WorkspaceManager
+from .suppliers import load_vendors, solve as plan_suppliers
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("voiceforge-api")
@@ -742,6 +743,20 @@ async def update_settings(req: SettingsUpdateRequest) -> dict[str, Any]:
     return {"ok": True, "providers": status}
 
 
+# ---- Step 4: Suppliers (backend/suppliers.py) ----
+@app.get("/api/suppliers/vendors")
+async def api_supplier_vendors() -> dict[str, Any]:
+    return load_vendors()
+
+
+@app.post("/api/suppliers/plan")
+async def api_supplier_plan(body: dict[str, Any]) -> Any:
+    result = plan_suppliers(body)
+    if result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket) -> None:
     await hub.connect(ws)
@@ -777,6 +792,17 @@ if FRONTEND_DIST.exists():
         return RedirectResponse("/legacy/")
 
     app.mount("/legacy", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="legacy")
+
+# Working prototype of the main flow (organisation -> merch -> design -> suppliers)
+# with Step 4 wired to /api/suppliers/plan. Served until the React shell lands.
+PLAN_FLOW_DIR = ROOT_DIR / "plan-flow"
+if PLAN_FLOW_DIR.exists():
+
+    @app.get("/plan", include_in_schema=False)
+    async def plan_redirect() -> RedirectResponse:
+        return RedirectResponse("/plan/")
+
+    app.mount("/plan", StaticFiles(directory=str(PLAN_FLOW_DIR), html=True), name="plan-flow")
 
 # The redesigned UI (merch-studio/) is the site root. Mounted last so the
 # /api, /ws, /generated and /legacy routes above take precedence.

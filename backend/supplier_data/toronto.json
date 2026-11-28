@@ -1,0 +1,230 @@
+{
+  "_meta": {
+    "city": "Toronto",
+    "currency": "CAD",
+    "tax": { "name": "HST", "rate": 0.13 },
+    "checked_at": "2026-11-28",
+    "notes": [
+      "Prices are per unit, CAD, 1-colour / 1-location print unless noted.",
+      "price_confidence: 'published' = taken from vendor site; 'estimate' = derived from public Canadian pricing guides; vendor is quote-based. Confirm via quote request email.",
+      "Days are BUSINESS days. lead time = production_days + shipping.days (0 if pickup).",
+      "pickup is only true where a source confirms it."
+    ],
+    "product_types": ["tshirt", "tote", "sticker", "poster", "mug"]
+  },
+  "vendors": [
+    {
+      "id": "artik",
+      "name": "Artik",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 25, "days": 3 },
+      "contact": { "phone": "416-815-7770", "email": null, "order_method": "quote_form" },
+      "quote_required": true,
+      "source_urls": ["https://www.artik.com/standard-production-time", "https://www.artik.com/custom-t-shirts"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, screen print", "min_qty": 12, "setup_fee": 0, "production_days": 10,
+          "price_tiers": [{ "min_qty": 12, "unit": 22.95 }, { "min_qty": 24, "unit": 18.14 }, { "min_qty": 50, "unit": 15.00 }, { "min_qty": 100, "unit": 12.70 }],
+          "rush": { "production_days": 5, "surcharge_pct": 25 }, "price_confidence": "estimate" },
+        { "type": "tote", "variant": "cotton tote, screen print", "min_qty": 24, "setup_fee": 0, "production_days": 10,
+          "price_tiers": [{ "min_qty": 24, "unit": 10.00 }, { "min_qty": 50, "unit": 8.00 }, { "min_qty": 100, "unit": 6.50 }, { "min_qty": 250, "unit": 5.00 }],
+          "rush": null, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "silkprint",
+      "name": "The Silk Print (Etobicoke)",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 20, "days": 2 },
+      "contact": { "email": null, "order_method": "quote_form" },
+      "quote_required": true,
+      "source_urls": ["https://thesilkprint.ca/blog/business-guide-toronto"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, screen print", "min_qty": 12, "setup_fee": 30, "production_days": 8,
+          "price_tiers": [{ "min_qty": 12, "unit": 21.50 }, { "min_qty": 24, "unit": 17.50 }, { "min_qty": 50, "unit": 14.50 }, { "min_qty": 100, "unit": 12.00 }],
+          "rush": { "production_days": 4, "surcharge_pct": 30 }, "price_confidence": "estimate" },
+        { "type": "tote", "variant": "cotton tote, screen print", "min_qty": 25, "setup_fee": 30, "production_days": 8,
+          "price_tiers": [{ "min_qty": 25, "unit": 9.50 }, { "min_qty": 50, "unit": 7.50 }, { "min_qty": 100, "unit": 6.00 }, { "min_qty": 250, "unit": 4.75 }],
+          "rush": { "production_days": 4, "surcharge_pct": 30 }, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "coastalreign",
+      "name": "Coastal Reign",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 20, "days": 2 },
+      "contact": { "email": null, "order_method": "quote_form" },
+      "quote_required": true,
+      "source_urls": ["https://coastalreign.com/screen-printing-in-toronto-on"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, screen print or DTF", "min_qty": 12, "setup_fee": 0, "production_days": 7,
+          "price_tiers": [{ "min_qty": 12, "unit": 24.00 }, { "min_qty": 24, "unit": 19.00 }, { "min_qty": 50, "unit": 15.50 }, { "min_qty": 100, "unit": 13.00 }],
+          "rush": { "production_days": 4, "surcharge_pct": 25 }, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "jukebox",
+      "name": "Jukebox Print (Liberty Village)",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": true },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 0, "days": 0 },
+      "contact": { "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": ["https://www.jukeboxprint.com/toronto-sticker-printing", "https://www.jukeboxprint.com/die-cut-stickers", "https://jukeboxprint.com/poster-printing"],
+      "products": [
+        { "type": "sticker", "variant": "3x3 die-cut vinyl", "min_qty": 1, "setup_fee": 0, "production_days": 1,
+          "price_tiers": [{ "min_qty": 1, "unit": 1.80 }, { "min_qty": 50, "unit": 1.10 }, { "min_qty": 100, "unit": 0.85 }, { "min_qty": 250, "unit": 0.55 }, { "min_qty": 500, "unit": 0.40 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "poster", "variant": "18x24 matte", "min_qty": 1, "setup_fee": 0, "production_days": 2,
+          "price_tiers": [{ "min_qty": 1, "unit": 25.00 }, { "min_qty": 10, "unit": 16.00 }, { "min_qty": 25, "unit": 12.00 }, { "min_qty": 50, "unit": 9.00 }],
+          "rush": { "production_days": 1, "surcharge_pct": 20 }, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "stickeryou",
+      "name": "StickerYou",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 10, "days": 3 },
+      "contact": { "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": ["https://www.weddingwire.ca/wedding-favours/stickeryou--e4587"],
+      "products": [
+        { "type": "sticker", "variant": "3x3 die-cut vinyl", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 2.00 }, { "min_qty": 25, "unit": 1.60 }, { "min_qty": 100, "unit": 1.00 }, { "min_qty": 250, "unit": 0.70 }, { "min_qty": 500, "unit": 0.50 }],
+          "rush": null, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "staples_print",
+      "name": "Staples Print & Marketing (Toronto stores)",
+      "kind": "local",
+      "location": { "city": "Toronto", "pickup": true },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 0, "days": 0 },
+      "contact": { "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": [],
+      "products": [
+        { "type": "mug", "variant": "11oz ceramic, full colour", "min_qty": 1, "setup_fee": 0, "production_days": 2,
+          "price_tiers": [{ "min_qty": 1, "unit": 22.00 }, { "min_qty": 12, "unit": 16.00 }, { "min_qty": 36, "unit": 13.00 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "poster", "variant": "18x24 matte", "min_qty": 1, "setup_fee": 0, "production_days": 1,
+          "price_tiers": [{ "min_qty": 1, "unit": 30.00 }, { "min_qty": 10, "unit": 22.00 }, { "min_qty": 25, "unit": 18.00 }],
+          "rush": null, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "stickermule",
+      "name": "Sticker Mule",
+      "kind": "online",
+      "location": { "city": null, "pickup": false },
+      "ships_from": "US",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 0, "days": 5 },
+      "contact": { "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": ["https://stickermule.com/support/ship-to-canada", "https://stickermule.com/ca/products/die-cut-stickers"],
+      "products": [
+        { "type": "sticker", "variant": "3x3 die-cut vinyl", "min_qty": 10, "setup_fee": 0, "production_days": 4,
+          "price_tiers": [{ "min_qty": 10, "unit": 1.50 }, { "min_qty": 100, "unit": 1.05 }, { "min_qty": 200, "unit": 0.75 }, { "min_qty": 500, "unit": 0.45 }],
+          "rush": { "production_days": 3, "surcharge_pct": 0 },
+          "price_confidence": "estimate",
+          "_note": "CA$1.50/sticker base price published; bulk tiers estimated. Shipping to Canada free, duties+brokerage included (published)." }
+      ]
+    },
+    {
+      "id": "customink_ca",
+      "name": "Custom Ink (Available in Canada selection)",
+      "kind": "online",
+      "location": { "city": null, "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 0, "days": 7 },
+      "contact": { "phone": "+1 855-792-1402", "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": ["https://www.customink.com/products/categories/canada-products/64"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, screen print", "min_qty": 6, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 6, "unit": 28.00 }, { "min_qty": 24, "unit": 19.00 }, { "min_qty": 50, "unit": 16.00 }, { "min_qty": 100, "unit": 13.50 }],
+          "rush": { "production_days": 1, "surcharge_pct": 20 },
+          "price_confidence": "estimate",
+          "_note": "Free ~2-week shipping to Canada and no extra duties on 'Available in Canada' items (published). Unit prices estimated." },
+        { "type": "tote", "variant": "cotton tote, screen print", "min_qty": 12, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 12, "unit": 14.00 }, { "min_qty": 50, "unit": 9.50 }, { "min_qty": 100, "unit": 7.50 }, { "min_qty": 250, "unit": 6.00 }],
+          "rush": { "production_days": 1, "surcharge_pct": 20 }, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "vistaprint_ca",
+      "name": "Vistaprint Canada",
+      "kind": "online",
+      "location": { "city": null, "pickup": false },
+      "ships_from": "CA",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 15, "days": 4 },
+      "contact": { "email": null, "order_method": "web" },
+      "quote_required": false,
+      "source_urls": ["https://www.vistaprint.ca/clothing-bags/t-shirts", "https://www.vistaprint.ca/clothing-bags/tote-bags", "https://www.vistaprint.ca/signs-posters/posters?pfid=640"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, DTG/screen", "min_qty": 1, "setup_fee": 0, "production_days": 5,
+          "price_tiers": [{ "min_qty": 1, "unit": 30.00 }, { "min_qty": 6, "unit": 24.00 }, { "min_qty": 24, "unit": 20.00 }, { "min_qty": 50, "unit": 17.00 }, { "min_qty": 100, "unit": 15.00 }],
+          "rush": { "production_days": 2, "surcharge_pct": 30 }, "price_confidence": "estimate" },
+        { "type": "tote", "variant": "cotton tote", "min_qty": 1, "setup_fee": 0, "production_days": 5,
+          "price_tiers": [{ "min_qty": 1, "unit": 18.00 }, { "min_qty": 25, "unit": 11.00 }, { "min_qty": 50, "unit": 9.00 }, { "min_qty": 100, "unit": 7.50 }, { "min_qty": 250, "unit": 6.00 }],
+          "rush": { "production_days": 2, "surcharge_pct": 30 }, "price_confidence": "estimate" },
+        { "type": "sticker", "variant": "3x3 die-cut", "min_qty": 10, "setup_fee": 0, "production_days": 5,
+          "price_tiers": [{ "min_qty": 10, "unit": 1.80 }, { "min_qty": 50, "unit": 1.20 }, { "min_qty": 100, "unit": 0.95 }, { "min_qty": 250, "unit": 0.65 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "poster", "variant": "18x24 matte", "min_qty": 1, "setup_fee": 0, "production_days": 4,
+          "price_tiers": [{ "min_qty": 1, "unit": 28.00 }, { "min_qty": 10, "unit": 18.00 }, { "min_qty": 25, "unit": 13.00 }, { "min_qty": 50, "unit": 10.00 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "mug", "variant": "11oz ceramic, full colour", "min_qty": 1, "setup_fee": 0, "production_days": 5,
+          "price_tiers": [{ "min_qty": 1, "unit": 18.00 }, { "min_qty": 12, "unit": 14.00 }, { "min_qty": 24, "unit": 12.00 }, { "min_qty": 48, "unit": 10.00 }, { "min_qty": 100, "unit": 8.50 }],
+          "rush": null, "price_confidence": "estimate" }
+      ]
+    },
+    {
+      "id": "printful",
+      "name": "Printful (print-on-demand)",
+      "kind": "pod",
+      "location": { "city": null, "pickup": false },
+      "ships_from": "CA/US",
+      "duties": { "included": true, "pct": 0, "brokerage_flat": 0 },
+      "shipping": { "cost": 12, "days": 5 },
+      "contact": { "email": null, "order_method": "api" },
+      "quote_required": false,
+      "source_urls": ["https://www.printful.com/ca/custom-stickers"],
+      "products": [
+        { "type": "tshirt", "variant": "cotton tee, DTG", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 27.00 }, { "min_qty": 25, "unit": 25.00 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "tote", "variant": "cotton tote, DTG", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 22.00 }, { "min_qty": 25, "unit": 20.00 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "sticker", "variant": "3x3 kiss-cut", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 4.00 }, { "min_qty": 25, "unit": 3.60 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "poster", "variant": "18x24 matte", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 24.00 }, { "min_qty": 25, "unit": 22.00 }],
+          "rush": null, "price_confidence": "estimate" },
+        { "type": "mug", "variant": "11oz ceramic, full colour", "min_qty": 1, "setup_fee": 0, "production_days": 3,
+          "price_tiers": [{ "min_qty": 1, "unit": 17.00 }, { "min_qty": 25, "unit": 15.50 }],
+          "rush": null, "price_confidence": "estimate" }
+      ]
+    }
+  ]
+}
