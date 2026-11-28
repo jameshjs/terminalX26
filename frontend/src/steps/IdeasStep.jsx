@@ -23,7 +23,7 @@ function briefFor(project) {
     headcount: Number(o.headcount) || null,
     budget: o.budget === "" ? null : Number(o.budget),
     date: o.date || "",
-    goal: "",
+    goal: (o.idea || "").trim().slice(0, 600),
     brand_colours: project.brand.colors.slice(0, 8),
   };
 }

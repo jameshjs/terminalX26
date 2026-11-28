@@ -49,12 +49,14 @@ async def generate_artwork(body: dict[str, Any]) -> dict[str, Any]:
     event_type = _clean(body.get("eventType"), 40) or "event"
     colors = [c for c in (body.get("colors") or [])[:6] if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)]
     hint = _clean(body.get("prompt"), 120)
+    idea = _clean(body.get("eventIdea"), 300)
 
     prompt = (
         f"Create print-ready merch artwork for a {item} for {event} ({event_type}). "
         f"Use the logo's shapes, style and colours{' ' + ', '.join(colors) if colors else ''}. "
         "Flat graphic suitable for screen printing, transparent or solid background, no mockup, "
         f"no product photo, no text other than the event name \"{event}\"."
+        + (f" The event idea, which the artwork should express: {idea}" if idea else "")
         + (f" Style: {hint}." if hint else "")
     )
     parts: list[dict[str, Any]] = [{"text": prompt}]

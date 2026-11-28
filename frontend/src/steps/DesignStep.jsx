@@ -55,6 +55,7 @@ export default function DesignStep({ project, update }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           item: item.name, eventName: project.org.name, eventType: project.org.eventType,
+          eventIdea: project.org.idea || "",
           colors: project.brand.colors.slice(0, 6), logoDataUrl: logo, prompt: art.hint,
         }),
         signal: AbortSignal.timeout(150000),

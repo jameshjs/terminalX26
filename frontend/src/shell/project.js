@@ -21,7 +21,7 @@ export const TABS = [
 
 export function emptyProject() {
   return {
-    org: { name: "", eventType: "Hackathon", date: "", headcount: "", budget: "" },
+    org: { name: "", eventType: "Hackathon", date: "", headcount: "", budget: "", idea: "" },
     brand: { imports: [], colors: [] },
     ideas: { selected: [], custom: [], ai: null },
     designs: {},
@@ -51,7 +51,8 @@ export function demoProject() {
   // Units (YC, the hackathon's lead sponsor), 300 builders, three weeks out so supplier lead times
   // matter. Shell's loadDemo() adds the Units logo and colours to Brand imports.
   const date = new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA");
-  p.org = { name: "Units", eventType: "Hackathon", date, headcount: "300", budget: "8000" };
+  p.org = { name: "Units", eventType: "Hackathon", date, headcount: "300", budget: "8000",
+    idea: "A hackathon for teenage founders: build something real in a day, then demo it. Playful, builder energy, like snapping bricks together." };
   p.ideas.selected = ["tshirt", "hoodie", "sticker", "tote"];
   p.venue.building = "Venue to be confirmed";
   p.venue.room = "";
