@@ -7,6 +7,8 @@ import { Button, Card, Note } from "../shell/ui.jsx";
 import { withTolerance } from "./pixels.js";
 import { MAIN_MODEL, MODEL_SCENE, quickDecision, recentModels } from "./service.js";
 import { savedModelFlow } from "./generate.js";
+import { liveTripoAvailable, liveTripoFlow } from "./liveTripo.js";
+import { DEFAULT_FULL, FULL_DESIGNS } from "./FullShirt.jsx";
 import { modelUrl } from "./tripo.js";
 import { ChangeList, flatOps, Status } from "./parts.jsx";
 
@@ -16,6 +18,8 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
   const model = design.model || null; // { id, title, changes: [{ summary, ops }] }
   const [models, setModels] = useState(null);
   const [brief, setBrief] = useState("");
+  const [liveOk, setLiveOk] = useState(false); // this site's backend can make Tripo meshes
+  useEffect(() => { let on = true; liveTripoAvailable().then((ok) => { if (on) setLiveOk(ok); }); return () => { on = false; }; }, []);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState({ text: "", problem: false });
   const live = useRef(true);
@@ -28,7 +32,7 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
     // The main mesh first, then whatever the service has saved (nothing when it is not connected).
     let saved = [];
     if (caps?.connected) { try { saved = await recentModels(scene); } catch { saved = []; } }
-    const list = [MAIN_MODEL, ...saved];
+    const list = [MAIN_MODEL, ...(design.liveModels || []), ...saved]; // liveModels: made through this site's backend
     if (live.current) setModels(list);
     return list;
   };
@@ -109,6 +113,29 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
       if (last) onRun?.(null); // the run failed part-way: take the generating view down
     }
   });
+  // Without the local service (the deployed site): build a real mesh with Tripo through this site's backend.
+  const liveRun = () => guarded(async () => {
+    const look = FULL_DESIGNS[design.full] || FULL_DESIGNS[DEFAULT_FULL];
+    const extra = brief.trim();
+    if (!window.confirm(`Make a new 3D ${item.name.toLowerCase()} with Tripo?\n\nIt takes a few minutes and uses Tripo credits.`)) return;
+    const title = `${item.name}: ${look.title}${extra ? `, ${extra}` : ""}`.slice(0, 80);
+    const prompt = `A ceramic coffee ${item.name.toLowerCase()} with a handle, printed all over with a ${look.title.toLowerCase()} pattern in red, yellow and blue. ${extra}`.trim();
+    say("Sending the design to Tripo…");
+    let last = null;
+    try {
+      const { id } = await liveTripoFlow({ prompt, title }, (update) => { last = update; onRun?.(update); say(`${update.label}…`); });
+      const entry = { id, title, edited: false };
+      onRun?.({ ...last, done: true, label: "Done", marks: { ...last?.marks, done: Date.now() }, url: modelUrl(id) });
+      last = null;
+      set({ model: { id, title, changes: [] }, liveModels: [entry, ...(design.liveModels || [])].slice(0, 12) });
+      setModels((list) => [MAIN_MODEL, entry, ...(list || []).filter((m) => m.id !== MAIN_MODEL.id)]);
+      setBrief("");
+      say("Done. The new model is showing.");
+    } finally {
+      if (last) onRun?.(null);
+    }
+  });
+
   const rebuild = () => {
     const text = brief.trim();
     if (text.length < 8) { say("Type what to change first (at least 8 characters).", true); return; }
@@ -187,6 +214,7 @@ const ModelCard = forwardRef(function ModelCard({ item, design, set, caps, viewe
         {model && caps?.models && <Button disabled={busy} onClick={rebuild}>Rebuild</Button>}
         {caps?.models && <Button variant={model ? "plain" : "primary"} disabled={busy}
           onClick={() => gpuRun({ scene }, `Make a new 3D ${item.name.toLowerCase()}?`)}>Make a new 3D {item.name.toLowerCase()}</Button>}
+        {!caps?.models && liveOk && <Button variant="primary" disabled={busy} onClick={liveRun}>Make a 3D {item.name.toLowerCase()} with Tripo</Button>}
       </div>
       <Status status={status} busy={busy} />
 

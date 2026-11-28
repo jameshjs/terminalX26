@@ -27,6 +27,7 @@ const LIMIT = 90;
 
 export default function DesignStep({ project, update }) {
   const items = selectedItems(project);
+  const [menu, setMenu] = useState("design"); // which part of the step is showing: "design" or "studio"
   const [activeId, setActiveId] = useState(items[0]?.id);
   const svgRef = useRef(null);
   const drag = useRef(null);
@@ -145,6 +146,11 @@ export default function DesignStep({ project, update }) {
 
   return (
     <>
+    <div className="vfd-menu">
+      <Segmented label="Design menu" value={menu} onChange={setMenu}
+        options={[{ id: "design", name: "Logo and artwork" }, { id: "studio", name: "Ready-made designs and 3D" }]} />
+    </div>
+    <div hidden={menu !== "design"}>
     <div className="vf-studio">
       <Card title="Selected merch" className="vf-studio-list">
         <ul className="vf-pick-list">
@@ -247,9 +253,9 @@ export default function DesignStep({ project, update }) {
         {!logo && <Note>No logo yet, so this shows your initials. <a href="#/brand">Add a logo</a>.</Note>}
       </Card>
     </div>
-    {/* Ready-made designs for every item and the 3D model view (design/Studio.jsx). */}
-    <section className="vfd-studio-extra">
-      <h2>Studio: ready-made designs and 3D</h2>
+    </div>
+    {/* Ready-made designs for every item and the 3D model view (design/Studio.jsx). Kept mounted so voice commands reach it. */}
+    <section className="vfd-studio-extra" hidden={menu !== "studio"}>
       <Studio project={project} update={update} />
     </section>
     </>

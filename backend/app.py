@@ -904,6 +904,10 @@ class VoiceAction(BaseModel):
     args: dict[str, Any] = Field(default_factory=dict)
 
 
+from .design_mesh import router as design_mesh_router  # Design step: Tripo meshes, nothing stored here
+
+app.include_router(design_mesh_router)
+
 _VOICE_ACTIONS = {
     "organisation": event_plan.organisation,
     "event_details": event_plan.event_details,

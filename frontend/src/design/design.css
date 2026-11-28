@@ -42,6 +42,7 @@
 .vfd-designs button svg { width: 100%; aspect-ratio: 1; display: block; }
 .vfd-designs button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: 600; }
 
-/* The Studio section under the Design step's own controls. */
-.vfd-studio-extra { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
-.vfd-studio-extra > h2 { font-size: 18px; font-weight: 700; margin: 0; }
+/* The Design step's menu, and the Studio part it switches to. */
+.vfd-menu { display: flex; justify-content: flex-start; margin: 0 0 16px; }
+.vfd-studio-extra { display: flex; flex-direction: column; gap: 14px; }
+.vfd-studio-extra[hidden] { display: none; }

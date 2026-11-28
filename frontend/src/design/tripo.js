@@ -6,6 +6,7 @@
 // A Tripo mesh costs Tripo credits (about 30). Each model is sent once: asking again for a
 // model that is building or built starts nothing new.
 import { meshUrl, MAIN_MODEL } from "./service.js";
+import { isLiveModel, liveModelUrl } from "./liveTripo.js";
 
 const HOSTS = ["localhost", "127.0.0.1"];
 const PORTS = ["5173", "8765"];
@@ -45,4 +46,4 @@ export const markTripo = (id) => { built.add(id); };
 
 /** Where to load a model from: its Tripo mesh when it has one, otherwise the design service's own mesh. */
 export const modelUrl = (id, download) =>
-  (id === MAIN_MODEL.id ? MAIN_MODEL.url : hasTripo(id) ? `${base()}/api/tripo/${id}/mesh${download ? "?download=1" : ""}` : meshUrl(id, download));
+  (id === MAIN_MODEL.id ? MAIN_MODEL.url : isLiveModel(id) ? liveModelUrl(id) : hasTripo(id) ? `${base()}/api/tripo/${id}/mesh${download ? "?download=1" : ""}` : meshUrl(id, download));
