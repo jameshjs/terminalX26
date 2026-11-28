@@ -362,5 +362,86 @@ async def undo_last_change() -> str:
     return data.get("message", "Undone.")
 
 
+# ---------------------------------------------------------------- event merch flow (main app)
+# Organisation -> Merch ideas -> Design -> Suppliers -> Promotion. Each call edits the open app's
+# Event Project live (backend/event_plan.py + frontend/src/shell/voiceBridge.js).
+
+
+async def _voice(action: str, **args: Any) -> str:
+    """POST /api/project/voice. A 400 (bad item, past date...) comes back as a sentence to say."""
+    body = {"action": action, "args": {k: v for k, v in args.items() if v not in (None, "", 0, -1)}}
+    try:
+        async with httpx.AsyncClient(base_url=API_BASE, timeout=httpx.Timeout(30.0, connect=5.0)) as client:
+            resp = await client.post("/api/project/voice", json=body)
+    except httpx.ConnectError as exc:
+        raise RuntimeError(f"VoiceForge server is not running at {API_BASE}. Start it with ./start.sh") from exc
+    if resp.status_code == 400:
+        return resp.json().get("detail", "That didn't work.")
+    if not resp.is_success:
+        raise RuntimeError(f"VoiceForge API {resp.status_code}: {resp.text[:300]}")
+    return resp.json().get("message", "Done.")
+
+
+@mcp.tool()
+async def set_event_organisation(name: str = "", event_type: str = "", headcount: int = 0, use_units_demo: bool = False) -> str:
+    """Step 1 of event merch planning: who the event is for.
+    name: organisation or club (e.g. 'Western Run Club'). event_type: e.g. 'Hackathon', 'Club event', 'Networking'.
+    headcount: number of attendees (merch quantities start from this).
+    use_units_demo: true to load the demo event (Units, 300 builders, t-shirts + stickers + totes)."""
+    return await _voice("organisation", name=name, event_type=event_type, headcount=headcount or None,
+                        use_units_demo=use_units_demo or None)
+
+
+@mcp.tool()
+async def set_event_details(event_date: str = "", budget: float = -1, headcount: int = 0, buffer_days: int = 0) -> str:
+    """Set the event date, merch budget, headcount and safety buffer.
+    event_date: YYYY-MM-DD (convert spoken dates, e.g. 'December 19' -> '2026-12-19').
+    budget: total merch budget in CAD including tax (-1 = unchanged).
+    buffer_days: 1 or 2 business days so merch arrives early in case a package is late or stolen (0 = unchanged)."""
+    return await _voice("event_details", event_date=event_date, budget=budget if budget >= 0 else None,
+                        headcount=headcount or None, buffer_days=buffer_days or None)
+
+
+@mcp.tool()
+async def add_merch(item: str, quantity: int = 0, colour: str = "") -> str:
+    """Step 2: add a merch item, optionally with a quantity and colour. Call once per item.
+    item: t-shirt, hoodie, tote bag, laptop sticker, mug, cap, poster, sunglasses, enamel pin, socks or water bottle.
+    quantity: how many (0 = use the headcount). colour: black, white, sand or navy.
+    'Add 600 stickers and navy t-shirts' -> add_merch('sticker', 600), add_merch('t-shirt', 0, 'navy')."""
+    return await _voice("add_merch", item=item, quantity=quantity or None, colour=colour)
+
+
+@mcp.tool()
+async def remove_merch(item: str) -> str:
+    """Step 2: drop a merch item, e.g. 'drop the mugs' -> remove_merch('mug')."""
+    return await _voice("remove_merch", item=item)
+
+
+@mcp.tool()
+async def show_step(step: str) -> str:
+    """Open a step of the flow: organisation, merch ideas, design, suppliers, promotion,
+    or a tab: brand (logo imports), assets, venue."""
+    return await _voice("show", step=step)
+
+
+@mcp.tool()
+async def find_merch_suppliers(plan: str = "") -> str:
+    """Step 4: price the merch with Toronto suppliers and open the Suppliers step: who makes each item,
+    pickup or shipped, last day to order, total with 13% HST, budget left, and backups.
+    plan: optional 'best value' (cheapest), 'safest timing' (most spare days) or 'one-stop' (fewest suppliers).
+    Quote request emails for each supplier are drafted on screen for the user to approve and send."""
+    return await _voice("find_suppliers", plan=plan)
+
+
+@mcp.tool()
+async def get_event_summary() -> str:
+    """Read back the event: organisation, headcount, date, budget, chosen merch and approved quote requests."""
+    try:
+        async with httpx.AsyncClient(base_url=API_BASE, timeout=10.0) as client:
+            return (await client.get("/api/project/summary")).json()["message"]
+    except httpx.ConnectError as exc:
+        raise RuntimeError(f"VoiceForge server is not running at {API_BASE}.") from exc
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")

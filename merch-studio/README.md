@@ -44,7 +44,7 @@ needs no service or API key.
    wordmark made from the name), event type, date, headcount, rough budget, and the goal.
 2. **Merch ideas:** Gemini ranks the items for this event (`POST /api/merch/ideas`,
    `backend/ideation.py`; needs `GEMINI_API_KEY` from Google AI Studio, or the Vertex
-   `GOOGLE_API_KEY`). Each is drawn with the logo, with a reason, a fit rating and a relative cost
+   `GOOGLE_API_KEY`. Uses `gemini-flash-lite-latest`, about 2 s, with fallbacks when busy). Each is drawn with the logo, with a reason, a fit rating and a relative cost
    band (never prices), plus a few creative extras. Without a key or a server, built-in rules take
    over and the page says so. Custom items can be added; they go straight to suppliers.
 3. **Design:** a 2D stand-in for the 3D studio. Every item with the logo on it; base colour, logo

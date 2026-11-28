@@ -37,9 +37,18 @@ from .planner import (
 log = logging.getLogger("voiceforge-ideation")
 
 GEMINI_API_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# gemini-2.5-flash is closed to new AI Studio keys, so the Gemini API path has its own model setting.
+# The "-latest" names follow Google's current models, so they won't be retired under us. Flash-Lite
+# answers in a few seconds even when the bigger models are busy, and ranks this list well.
+DEFAULT_GEMINI_MODEL = "gemini-flash-lite-latest"
+FALLBACK_GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-latest"]
+ATTEMPT_TIMEOUT = 20.0  # seconds per model, so the page (45 s) still gets an answer after a fallback
 
 
 def _model() -> str:
+    """The model for whichever provider _provider() picks."""
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        return os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
     return os.environ.get("GOOGLE_VERTEX_MODEL", DEFAULT_VERTEX_MODEL).strip() or DEFAULT_VERTEX_MODEL
 
 
@@ -185,30 +194,47 @@ async def suggest_merch(brief: dict[str, Any]) -> dict[str, Any] | None:
     if hit and time.time() - hit[0] < _CACHE_TTL:
         return hit[1]
 
-    model = _model()
-    generation: dict[str, Any] = {"temperature": 0.4, "maxOutputTokens": 4096, "responseMimeType": "application/json"}
-    if "flash" in model:
-        # 2.5 Flash "thinks" out of the same token budget; a ranking doesn't need it, and it can
-        # cut the JSON short.
-        generation["thinkingConfig"] = {"thinkingBudget": 0}
-    payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": f"EVENT BRIEF:\n{_brief_text(brief)}\n\nReturn the JSON now."}]}],
-        "generationConfig": generation,
-    }
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
-            resp = await client.post(url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=payload)
-        if not resp.is_success:
-            log.warning("Merch ideas: %s HTTP %s: %s", name, resp.status_code, resp.text[:260])
-            return None
-        candidates = resp.json().get("candidates") or []
-        parts = ((candidates[0].get("content") or {}).get("parts")) if candidates else None
-        text = "".join(p.get("text", "") for p in parts or [] if isinstance(p, dict))
-        result = clean_ideas(_extract_json_block(text)) if text.strip() else None
-    except Exception as exc:  # network, JSON, or shape problems all mean "use the fallback"
-        log.warning("Merch ideas: %s error, using the built-in rules: %s", name, exc)
-        return None
+    # On the Gemini API, a busy (503), rate-limited (429) or retired (404) model moves on to the next.
+    models = [_model()]
+    if name == "gemini-api":
+        models += [m for m in FALLBACK_GEMINI_MODELS if m not in models]
+
+    result, model = None, models[0]
+    async with httpx.AsyncClient(timeout=httpx.Timeout(ATTEMPT_TIMEOUT, connect=10.0)) as client:
+        for model in models:
+            generation: dict[str, Any] = {"temperature": 0.4, "maxOutputTokens": 4096, "responseMimeType": "application/json"}
+            # A ranking doesn't need long "thinking", which is slow and can cut the JSON short.
+            # 2.5 models take a token budget; newer Gemini API models take a level.
+            if model.startswith("gemini-2.5"):
+                if "flash" in model:
+                    generation["thinkingConfig"] = {"thinkingBudget": 0}
+            elif name == "gemini-api":
+                generation["thinkingConfig"] = {"thinkingLevel": "low"}
+            payload = {
+                "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                "contents": [{"role": "user", "parts": [{"text": f"EVENT BRIEF:\n{_brief_text(brief)}\n\nReturn the JSON now."}]}],
+                "generationConfig": generation,
+            }
+            target = GEMINI_API_ENDPOINT.format(model=model) if name == "gemini-api" else url
+            try:
+                resp = await client.post(target, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=payload)
+                if resp.status_code in (404, 429, 503) and name == "gemini-api":
+                    log.warning("Merch ideas: %s HTTP %s, trying the next model", model, resp.status_code)
+                    continue
+                if not resp.is_success:
+                    log.warning("Merch ideas: %s HTTP %s: %s", name, resp.status_code, resp.text[:260])
+                    return None
+                candidates = resp.json().get("candidates") or []
+                parts = ((candidates[0].get("content") or {}).get("parts")) if candidates else None
+                text = "".join(p.get("text", "") for p in parts or [] if isinstance(p, dict))
+                result = clean_ideas(_extract_json_block(text)) if text.strip() else None
+            except httpx.TimeoutException:
+                log.warning("Merch ideas: %s took over %ss, trying the next model", model, ATTEMPT_TIMEOUT)
+                continue
+            except Exception as exc:  # network, JSON, or shape problems all mean "use the fallback"
+                log.warning("Merch ideas: %s error (%s), using the built-in rules: %s", model, type(exc).__name__, exc)
+                return None
+            break
 
     if result:
         result["model"] = model

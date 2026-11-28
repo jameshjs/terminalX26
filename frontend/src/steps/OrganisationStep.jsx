@@ -41,6 +41,10 @@ export default function OrganisationStep({ project, update }) {
               <input type="number" min="1" inputMode="numeric" value={o.headcount} onChange={set("headcount")} placeholder="350" />
             </Field>
           </div>
+          <Field label="Event idea" hint="A sentence or two about the theme and vibe. Gemini uses it for merch ideas and Nano Banana artwork.">
+            <textarea rows="3" maxLength={300} value={o.idea || ""} onChange={set("idea")}
+              placeholder="e.g. A space-themed hackathon where students build climate tools overnight" />
+          </Field>
           <Field label="Merch budget (CAD)" hint="A rough number is fine. Suppliers use it to compare quotes.">
             <input type="number" min="0" inputMode="numeric" value={o.budget} onChange={set("budget")} placeholder="6000" />
           </Field>

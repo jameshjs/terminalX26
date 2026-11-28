@@ -6,7 +6,7 @@ import { CATALOG, makeCustomItem } from "../shell/catalog.js";
 import { brandColor, initials, primaryLogo, uid } from "../shell/project.js";
 
 // Gemini ranking via POST /api/merch/ideas (backend/ideation.py). Only runs when asked: each call is billed.
-const GEMINI_KEYS = { tee: "tshirt", hoodie: "hoodie", tote: "tote", sticker: "sticker", mug: "mug", bottle: "bottle" };
+const GEMINI_KEYS = { tee: "tshirt", hoodie: "hoodie", cap: "cap", tote: "tote", sticker: "sticker", mug: "mug", poster: "poster", bottle: "bottle" };
 const EVENT_TYPE_KEYS = { Hackathon: "hackathon", "Club event": "club", "Networking night": "networking", Conference: "conference" };
 const FIT_ORDER = { strong: 0, good: 1, okay: 2 };
 const GEMINI_ERRORS = {
@@ -23,7 +23,7 @@ function briefFor(project) {
     headcount: Number(o.headcount) || null,
     budget: o.budget === "" ? null : Number(o.budget),
     date: o.date || "",
-    goal: "",
+    goal: (o.idea || "").trim().slice(0, 600),
     brand_colours: project.brand.colors.slice(0, 8),
   };
 }

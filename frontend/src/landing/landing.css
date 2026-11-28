@@ -1,0 +1,25 @@
+/* Landing page (#/). Uses the shell's colour tokens, so light and dark mode both work. */
+.vf-landing { max-width: 1160px; margin: 0 auto; padding: 48px 24px 96px; }
+.vf-landing-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
+.vf-landing-copy h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 16px; }
+.vf-landing-lede { color: var(--muted); font-size: 18px; line-height: 1.55; margin: 0 0 28px; max-width: 34em; }
+.vf-landing-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.vf-landing-actions .vf-btn { text-decoration: none; }
+.vf-landing-mocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vf-landing-mock { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.vf-landing-mock svg { display: block; width: 100%; height: auto; }
+.vf-landing-mock figcaption { padding: 8px 12px; font-size: 13px; color: var(--muted); }
+.vf-landing-steps { margin-top: 64px; }
+.vf-landing-steps h2 { font-size: 24px; margin: 0 0 16px; }
+.vf-landing-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.vf-landing-steps li a { display: flex; gap: 12px; align-items: flex-start; height: 100%; box-sizing: border-box; padding: 16px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; }
+.vf-landing-steps li a:hover { border-color: var(--accent); }
+.vf-landing-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+.vf-landing-blurb { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+.vf-landing-tabs { color: var(--muted); margin: 16px 0 0; }
+.vf-landing-tabs a { color: var(--accent); }
+@media (max-width: 900px) {
+  .vf-landing-hero { grid-template-columns: 1fr; }
+  .vf-landing-steps ol { grid-template-columns: 1fr; }
+}
