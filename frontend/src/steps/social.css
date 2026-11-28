@@ -9,3 +9,11 @@
 .vf-social-card .vf-control-row { gap: 4px; }
 @media (max-width: 1100px) { .vf-social-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .vf-social-grid { grid-template-columns: 1fr; } }
+
+/* motion: previews arrive in sequence, lift on hover */
+.vf-social-card { animation: vf-row-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.vf-social-card:nth-child(2) { animation-delay: 60ms; } .vf-social-card:nth-child(3) { animation-delay: 120ms; } .vf-social-card:nth-child(4) { animation-delay: 180ms; }
+.vf-social-frame .vf-social-svg { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease; }
+.vf-social-card:hover .vf-social-svg { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(0,0,0,.14), 0 14px 32px rgba(0,0,0,.18); }
+@keyframes vf-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vf-social-card, .vf-social-frame .vf-social-svg { animation: none !important; transition: none !important; } }
