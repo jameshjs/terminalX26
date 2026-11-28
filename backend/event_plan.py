@@ -1,9 +1,16 @@
-"""Shared state for the /plan flow so VoiceOS (MCP) and the browser edit the same thing.
+"""VoiceOS <-> app bridge for the main flow (owner: Kash).
 
-Flow: 1 organisation -> 2 merch -> 3 design -> 4 suppliers.
-The browser PUTs its whole state on every change; MCP tools make targeted
-changes. app.py broadcasts every change on /ws as {"type": "plan_state", ...}
-so every open page follows along live. In-memory: one event per server process.
+The Event Project lives in the browser (frontend/src/shell/project.js). The page sends a copy
+here (PUT /api/project/snapshot) whenever it changes. A VoiceOS tool call turns into a short
+list of ops, which we apply to that copy (so the next voice call sees it straight away) and
+broadcast on /ws as {"type": "project_ops"}; frontend/src/shell/voiceBridge.js applies the same
+ops to the real project. Ops:
+
+    {"op": "set",    "path": ["org", "name"], "value": "Units"}
+    {"op": "add",    "path": ["ideas", "selected"], "value": "tshirt"}     # array, no duplicates
+    {"op": "remove", "path": ["ideas", "selected"], "value": "tshirt"}
+    {"op": "route",  "value": "#/flow/suppliers"}
+    {"op": "load_demo"}
 """
 
 from __future__ import annotations
@@ -15,194 +22,101 @@ from typing import Any
 
 from . import suppliers
 
-UNITS = {"name": "Units", "event": "Terminal X26"}
-
-# Must match web colours in plan-flow/mockups.js (same order).
-PRODUCTS: dict[str, dict[str, Any]] = {
-    "tshirt": {"label": "T-shirt", "qty": 50, "colours": ["Black", "White", "Sand", "Navy", "Yellow"]},
-    "tote": {"label": "Tote bag", "qty": 100, "colours": ["Natural", "Black"]},
-    "sticker": {"label": "Sticker", "qty": 200, "colours": ["White border", "Dark", "Yellow"]},
-    "poster": {"label": "Poster", "qty": 10, "colours": ["Paper", "Ink", "Signal"]},
-    "mug": {"label": "Mug", "qty": 24, "colours": ["White", "Black"]},
+# Same ids and names as frontend/src/shell/catalog.js
+CATALOG = {
+    "tshirt": "T-shirt", "hoodie": "Hoodie", "tote": "Tote bag", "sticker": "Laptop sticker", "mug": "Mug",
+    "sunglasses": "Sunglasses", "pin": "Enamel pin", "socks": "Socks", "bottle": "Water bottle",
 }
 ALIASES = {
-    "t-shirt": "tshirt", "t shirt": "tshirt", "tee": "tshirt", "tees": "tshirt", "shirt": "tshirt", "shirts": "tshirt",
-    "tshirts": "tshirt", "t-shirts": "tshirt", "tote bag": "tote", "tote bags": "tote", "totes": "tote", "bag": "tote",
-    "bags": "tote", "stickers": "sticker", "laptop sticker": "sticker", "laptop stickers": "sticker", "posters": "poster",
-    "sign": "poster", "signs": "poster", "mugs": "mug", "cup": "mug", "cups": "mug", "coffee mug": "mug",
+    "t-shirt": "tshirt", "t shirt": "tshirt", "tee": "tshirt", "shirt": "tshirt", "hoody": "hoodie",
+    "sweater": "hoodie", "sweatshirt": "hoodie", "tote bag": "tote", "bag": "tote", "laptop sticker": "sticker",
+    "coffee mug": "mug", "cup": "mug", "shades": "sunglasses", "enamel pin": "pin", "badge": "pin",
+    "sock": "socks", "water bottle": "bottle",
 }
-STEPS = {"organisation": 1, "organization": 1, "brand": 1, "merch": 2, "design": 3, "designs": 3,
-         "suppliers": 4, "vendors": 4, "price": 4, "prices": 4}
-STRATEGIES = {
-    "best_value": "best_value", "cheapest": "best_value", "best value": "best_value", "value": "best_value",
-    "safest_timing": "safest_timing", "safest": "safest_timing", "fastest": "safest_timing", "safe": "safest_timing",
-    "one_stop": "one_stop", "one stop": "one_stop", "one-stop": "one_stop", "one vendor": "one_stop", "single": "one_stop",
-}
+GARMENT_COLORS = {"black": "#1b1c1f", "white": "#f6f6f4", "sand": "#d8c9ac", "navy": "#22304f"}
+SOURCED = {"tshirt", "tote", "sticker", "mug"}  # covered by backend/supplier_data/toronto.json
+STEPS = ["organisation", "ideas", "design", "suppliers", "promotion"]
+STEP_ALIASES = {"organization": "organisation", "org": "organisation", "event": "organisation", "merch": "ideas",
+                "merch ideas": "ideas", "idea": "ideas", "designs": "design", "vendors": "suppliers",
+                "supplier": "suppliers", "quotes": "suppliers", "outreach": "suppliers", "posters": "promotion",
+                "poster": "promotion", "social": "promotion", "brand": "brand", "brand imports": "brand",
+                "logo": "brand", "assets": "assets", "venue": "venue"}
+STRATEGIES = {"best value": "best_value", "cheapest": "best_value", "value": "best_value",
+              "safest timing": "safest_timing", "safest": "safest_timing", "fastest": "safest_timing",
+              "one stop": "one_stop", "one stop shop": "one_stop", "one vendor": "one_stop", "fewest": "one_stop"}
+LABEL = {"best_value": "Best value", "safest_timing": "Safest timing", "one_stop": "One-stop shop"}
 
 
-def _fresh() -> dict[str, Any]:
-    return {
-        "step": 1,
-        "org": UNITS["name"],
-        "event": UNITS["event"],
-        "logo": {"preset": "units"},
-        "textLogo": False,
-        "items": {t: {"on": False, "qty": p["qty"], "color": 0} for t, p in PRODUCTS.items()},
-        "date": (date.today() + timedelta(days=14)).isoformat(),
-        "budget": "",
-        "buffer": "2",
-        "strategy": "best_value",
-    }
+def _empty() -> dict[str, Any]:
+    return {"org": {"name": "", "eventType": "Hackathon", "date": "", "headcount": "", "budget": ""},
+            "ideas": {"selected": [], "custom": []}, "designs": {},
+            "suppliers": {"location": "Toronto, ON", "messages": {}, "qty": {}, "buffer": "2"}}
 
 
-_state: dict[str, Any] = _fresh()
+def _demo() -> dict[str, Any]:  # mirrors demoProject() in project.js
+    p = _empty()
+    p["org"] = {"name": "Units", "eventType": "Hackathon", "date": (date.today() + timedelta(days=21)).isoformat(),
+                "headcount": "300", "budget": "8000"}
+    p["ideas"]["selected"] = ["tshirt", "sticker", "tote"]
+    return p
 
 
-def get_state() -> dict[str, Any]:
-    return copy.deepcopy(_state)
+_project: dict[str, Any] = _empty()
 
 
-def reset() -> dict[str, Any]:
-    global _state
-    _state = _fresh()
-    return get_state()
+def snapshot() -> dict[str, Any]:
+    return copy.deepcopy(_project)
 
 
-def replace(new_state: dict[str, Any]) -> dict[str, Any]:
-    """Browser writes its whole state. Keep only known keys, fill gaps from defaults."""
-    global _state
-    base = _fresh()
-    for key in base:
-        if key in new_state:
-            base[key] = new_state[key]
-    items = base["items"] if isinstance(base["items"], dict) else {}
-    base["items"] = {t: {**_fresh()["items"][t], **(items.get(t) or {})} for t in PRODUCTS}
-    _state = base
-    return get_state()
+def set_snapshot(p: dict[str, Any]) -> None:
+    global _project
+    base = _empty()
+    for k in base:
+        if isinstance(p.get(k), dict):
+            base[k] = {**base[k], **p[k]}
+    _project = base
 
 
-# ---------------------------------------------------------------- voice-friendly edits
+def apply_ops(ops: list[dict[str, Any]]) -> None:
+    global _project
+    for o in ops:
+        kind = o.get("op")
+        if kind == "load_demo":
+            _project = _demo()
+            continue
+        if kind not in ("set", "add", "remove"):
+            continue
+        *parents, last = o["path"]
+        node = _project
+        for key in parents:
+            node = node.setdefault(key, {})
+        if kind == "set":
+            node[last] = o["value"]
+        else:
+            arr = node.setdefault(last, [])
+            if kind == "add" and o["value"] not in arr:
+                arr.append(o["value"])
+            if kind == "remove" and o["value"] in arr:
+                arr.remove(o["value"])
+
+
+# ---------------------------------------------------------------- helpers
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9 ]+", " ", str(s).lower()).strip()
+
 
 def resolve_item(name: str) -> str:
-    key = re.sub(r"\s+", " ", str(name).strip().lower())
-    key = ALIASES.get(key, key)
-    if key not in PRODUCTS:
-        raise ValueError(f"Unknown merch '{name}'. Options: t-shirt, tote bag, sticker, poster, mug.")
-    return key
-
-
-def set_organisation(name: str = "", event_name: str = "", use_units: bool = False) -> str:
-    if use_units:
-        _state.update(org=UNITS["name"], event=UNITS["event"], logo={"preset": "units"}, textLogo=False)
-    if name.strip():
-        new = name.strip()[:60]
-        if new.lower() != "units" and isinstance(_state.get("logo"), dict):
-            _state.update(logo=None, textLogo=True)  # Units logo doesn't belong to another org
-        if new.lower() == "units":
-            _state.update(logo={"preset": "units"}, textLogo=False)
-        _state["org"] = new
-    if event_name.strip():
-        _state["event"] = event_name.strip()[:60]
-    _state["step"] = max(_state["step"], 1)
-    logo = "Units logo" if isinstance(_state.get("logo"), dict) else ("uploaded logo" if _state.get("logo") else "text logo")
-    return f"Organisation set to {_state['org']}" + (f" for {_state['event']}" if _state["event"] else "") + f", using the {logo}."
-
-
-def set_merch(item: str, quantity: int | None = None, colour: str = "", selected: bool = True) -> str:
-    t = resolve_item(item)
-    it = _state["items"][t]
-    label = PRODUCTS[t]["label"]
-    if not selected:
-        it["on"] = False
-        return f"Removed {label.lower()}s."
-    it["on"] = True
-    if quantity is not None:
-        if int(quantity) <= 0:
-            raise ValueError("Quantity must be more than 0.")
-        it["qty"] = int(quantity)
-    msg = f"{label} × {it['qty']}"
-    if colour.strip():
-        names = PRODUCTS[t]["colours"]
-        match = next((i for i, n in enumerate(names) if n.lower() == colour.strip().lower()), None)
-        if match is None:
-            match = next((i for i, n in enumerate(names) if colour.strip().lower() in n.lower()), None)
-        if match is None:
-            raise ValueError(f"{label} colours: {', '.join(names)}.")
-        it["color"] = match
-        msg += f" in {names[match].lower()}"
-    if _state["step"] < 2:
-        _state["step"] = 2
-    return msg + "."
-
-
-def set_event_details(event_date: str = "", budget: float | None = None, buffer_days: int | None = None) -> str:
-    parts = []
-    if event_date.strip():
-        try:
-            d = date.fromisoformat(event_date.strip())
-        except ValueError as exc:
-            raise ValueError("Give the event date as YYYY-MM-DD, e.g. 2026-12-12.") from exc
-        if d <= date.today():
-            raise ValueError("The event date has to be in the future.")
-        _state["date"] = d.isoformat()
-        parts.append(f"event on {_day(d.isoformat())}")
-    if budget is not None:
-        if float(budget) < 0:
-            raise ValueError("Budget can't be negative.")
-        _state["budget"] = str(int(budget)) if float(budget).is_integer() else str(budget)
-        parts.append(f"budget ${float(budget):,.0f}")
-    if buffer_days is not None:
-        if int(buffer_days) not in (1, 2):
-            raise ValueError("Safety buffer is 1 or 2 business days.")
-        _state["buffer"] = str(int(buffer_days))
-        parts.append(f"{int(buffer_days)}-day safety buffer")
-    if not parts:
-        raise ValueError("Tell me the event date, budget, or buffer days.")
-    return "Set " + ", ".join(parts) + "."
-
-
-def go_to_step(step: str | int) -> str:
-    n = step if isinstance(step, int) else STEPS.get(str(step).strip().lower())
-    if n not in (1, 2, 3, 4):
-        raise ValueError("Steps: organisation, merch, design, suppliers.")
-    if n >= 2 and not selected_items():
-        raise ValueError("Pick some merch first, e.g. 'add 200 stickers'.")
-    _state["step"] = n
-    return f"Showing step {n}: {['organisation', 'merch', 'design', 'suppliers'][n - 1]}."
-
-
-def selected_items() -> list[dict[str, Any]]:
-    return [{"type": t, "qty": it["qty"]} for t, it in _state["items"].items() if it["on"] and it["qty"] > 0]
-
-
-# ---------------------------------------------------------------- suppliers
-
-def solve_current() -> dict[str, Any]:
-    req: dict[str, Any] = {
-        "items": selected_items(),
-        "event_date": _state["date"],
-        "buffer_days": int(_state["buffer"]),
-        "allow_rush": True,
-    }
-    if str(_state.get("budget", "")).strip():
-        req["budget"] = _state["budget"]
-    return suppliers.solve(req)
-
-
-def find_suppliers(strategy: str = "") -> tuple[str, dict[str, Any]]:
-    if not selected_items():
-        raise ValueError("Pick some merch first, e.g. 'add 200 stickers and 50 t-shirts'.")
-    if strategy.strip():
-        key = STRATEGIES.get(strategy.strip().lower().replace("-", " ").replace("_", " "),
-                             STRATEGIES.get(strategy.strip().lower()))
-        if not key:
-            raise ValueError("Plans: best value, safest timing, or one-stop shop.")
-        _state["strategy"] = key
-    result = solve_current()
-    if result.get("error"):
-        raise ValueError(result["error"])
-    _state["step"] = 4
-    return speak(result), result
+    key = _norm(name).replace("  ", " ")
+    for cand in (key, key.rstrip("s"), key[:-2] if key.endswith("es") else key):
+        cand = ALIASES.get(cand, cand).replace(" ", "")
+        cand = ALIASES.get(cand, cand)
+        if cand in CATALOG:
+            return cand
+    for cid, label in CATALOG.items():
+        if key in _norm(label) or _norm(label) in key:
+            return cid
+    raise ValueError(f"I don't have '{name}'. Options: " + ", ".join(v.lower() for v in CATALOG.values()) + ".")
 
 
 def _day(iso: str) -> str:
@@ -210,41 +124,165 @@ def _day(iso: str) -> str:
     return f"{d.strftime('%a %b')} {d.day}"
 
 
-def speak(result: dict[str, Any]) -> str:
-    """Short summary VoiceOS can read out."""
+def _route(step: str) -> str:
+    return f"#/flow/{step}" if step in STEPS else f"#/{step}"
+
+
+def _selected() -> list[str]:
+    return list(dict.fromkeys(_project["ideas"]["selected"]))
+
+
+def _qty(item: str) -> int:
+    q = _project["suppliers"].get("qty", {}).get(item)
+    return int(q) if q else int(float(_project["org"].get("headcount") or 0))
+
+
+# ---------------------------------------------------------------- voice actions -> (message, ops)
+
+def organisation(name="", event_type="", headcount=None, use_units_demo=False):
+    if use_units_demo:
+        return ("Loaded the Units demo: 300 builders, three weeks out, $8,000 budget, "
+                "with t-shirts, laptop stickers and tote bags."), [{"op": "load_demo"}, {"op": "route", "value": "#/flow/organisation"}]
+    ops, said = [], []
+    if name.strip():
+        ops.append({"op": "set", "path": ["org", "name"], "value": name.strip()[:80]}); said.append(name.strip())
+    if event_type.strip():
+        ops.append({"op": "set", "path": ["org", "eventType"], "value": event_type.strip().title()}); said.append(event_type.strip().lower())
+    if headcount:
+        if int(headcount) <= 0:
+            raise ValueError("Headcount has to be more than zero.")
+        ops.append({"op": "set", "path": ["org", "headcount"], "value": str(int(headcount))}); said.append(f"{int(headcount)} people")
+    if not ops:
+        raise ValueError("Tell me the organisation name, event type or headcount.")
+    ops.append({"op": "route", "value": "#/flow/organisation"})
+    return "Organisation: " + ", ".join(said) + ".", ops
+
+
+def event_details(event_date="", budget=None, headcount=None, buffer_days=None):
+    ops, said = [], []
+    if event_date.strip():
+        try:
+            d = date.fromisoformat(event_date.strip())
+        except ValueError as exc:
+            raise ValueError("Say the date like 2026-12-19.") from exc
+        if d <= date.today():
+            raise ValueError("The event date has to be in the future.")
+        ops.append({"op": "set", "path": ["org", "date"], "value": d.isoformat()}); said.append(f"event on {_day(d.isoformat())}")
+    if budget is not None:
+        if float(budget) < 0:
+            raise ValueError("The budget can't be negative.")
+        ops.append({"op": "set", "path": ["org", "budget"], "value": f"{float(budget):g}"}); said.append(f"budget ${float(budget):,.0f}")
+    if headcount:
+        ops.append({"op": "set", "path": ["org", "headcount"], "value": str(int(headcount))}); said.append(f"{int(headcount)} people")
+    if buffer_days:
+        if int(buffer_days) not in (1, 2):
+            raise ValueError("The safety buffer is 1 or 2 business days.")
+        ops.append({"op": "set", "path": ["suppliers", "buffer"], "value": str(int(buffer_days))}); said.append(f"{int(buffer_days)}-day buffer")
+    if not ops:
+        raise ValueError("Tell me the date, budget, headcount or buffer.")
+    return "Set " + ", ".join(said) + ".", ops
+
+
+def add_merch(item, quantity=None, colour=""):
+    cid = resolve_item(item)
+    ops = [{"op": "add", "path": ["ideas", "selected"], "value": cid}]
+    said = CATALOG[cid]
+    if quantity:
+        if int(quantity) <= 0:
+            raise ValueError("Quantity has to be more than zero.")
+        ops.append({"op": "set", "path": ["suppliers", "qty", cid], "value": int(quantity)})
+        said = f"{int(quantity)} × {said}"
+    if colour.strip():
+        hexv = GARMENT_COLORS.get(_norm(colour))
+        if not hexv:
+            raise ValueError("Colours: black, white, sand or navy.")
+        design = {**_project["designs"].get(cid, {}), "color": hexv}
+        ops.append({"op": "set", "path": ["designs", cid], "value": design})
+        said += f" in {_norm(colour)}"
+    if cid not in SOURCED:
+        said += ". It's not in our Toronto supplier list yet, so I'll draft a quote request for it"
+    ops.append({"op": "route", "value": "#/flow/ideas"})
+    return f"Added {said}.", ops
+
+
+def remove_merch(item):
+    cid = resolve_item(item)
+    return f"Removed {CATALOG[cid].lower()}.", [{"op": "remove", "path": ["ideas", "selected"], "value": cid},
+                                                {"op": "route", "value": "#/flow/ideas"}]
+
+
+def show(step):
+    key = STEP_ALIASES.get(_norm(step), _norm(step))
+    if key not in STEPS and key not in ("brand", "assets", "venue"):
+        raise ValueError("Steps: organisation, merch ideas, design, suppliers, promotion. Tabs: brand, assets, venue.")
+    return f"Showing {key}.", [{"op": "route", "value": _route(key)}]
+
+
+def find_suppliers(plan=""):
+    strategy = _project["suppliers"].get("strategy") or "best_value"
+    if plan.strip():
+        strategy = STRATEGIES.get(_norm(plan).replace("_", " "), STRATEGIES.get(_norm(plan)))
+        if not strategy:
+            raise ValueError("Plans: best value, safest timing, or one-stop shop.")
+    org = _project["org"]
+    if not org.get("date"):
+        raise ValueError("I need the event date first.")
+    items = [i for i in _selected() if i in SOURCED]
+    if not items:
+        raise ValueError("Pick some merch first, like t-shirts, stickers or tote bags.")
+    if not all(_qty(i) > 0 for i in items):
+        raise ValueError("I need the headcount or a quantity for each item.")
+    req: dict[str, Any] = {"items": [{"type": i, "qty": _qty(i)} for i in items], "event_date": org["date"],
+                           "buffer_days": int(_project["suppliers"].get("buffer") or 2), "allow_rush": True}
+    if str(org.get("budget") or "").strip():
+        req["budget"] = org["budget"]
+    result = suppliers.solve(req)
+    if result.get("error"):
+        raise ValueError(result["error"])
+    ops = [{"op": "set", "path": ["suppliers", "plan"], "value": result},
+           {"op": "set", "path": ["suppliers", "strategy"], "value": strategy},
+           {"op": "route", "value": "#/flow/suppliers"}]
+    return _speak(result, strategy), ops
+
+
+def _speak(result, strategy):
     out = []
     for u in result.get("unfulfillable", []):
         s = u.get("soonest")
-        name = PRODUCTS.get(u["item"]["type"], {}).get("label", u["item"]["type"])
-        out.append(f"{name}s can't arrive in time" + (f"; earliest is {_day(s['arrival'])} via {s['vendor']}." if s else "."))
+        out.append(f"{CATALOG.get(u['item']['type'], u['item']['type'])} can't arrive in time"
+                   + (f"; earliest is {_day(s['arrival'])} via {s['vendor']}." if s else "."))
     plans = result.get("plans") or []
     if not plans:
         return " ".join(out) or "No plan found."
-    plan = next((p for p in plans if p["strategy"] == _state["strategy"]), plans[0])
-    s = plan["summary"]
+    p = next((x for x in plans if x["strategy"] == strategy), plans[0])
+    s = p["summary"]
     budget = ""
-    if plan.get("budget_left") is not None:
-        budget = (f", ${plan['budget_left']:,.0f} under budget" if plan["within_budget"]
-                  else f", ${-plan['budget_left']:,.0f} over budget")
-    out.append(f"{plan['label']}: ${s['total']:,.2f} with HST from {s['vendor_count']} "
-               f"vendor{'s' if s['vendor_count'] != 1 else ''}{budget}.")
-    for line in plan["lines"]:
-        label = PRODUCTS.get(line["item_type"], {}).get("label", line["item_type"])
+    if p.get("budget_left") is not None:
+        budget = f", ${abs(p['budget_left']):,.0f} {'under' if p['within_budget'] else 'over'} budget"
+    out.append(f"{LABEL[p['strategy']]}: ${s['total']:,.2f} with HST from {s['vendor_count']} "
+               f"supplier{'s' if s['vendor_count'] != 1 else ''}{budget}.")
+    for line in p["lines"]:
         how = "pickup" if line["pickup"] else "shipped"
-        out.append(f"{label}s from {line['vendor']} ({how}), order by {_day(line['order_by'])}.")
-    out.append(f"Everything is in hand by {_day(s['all_arrive_by'])}, before the {_state['buffer']}-day buffer.")
-    if plan.get("needs_quote"):
-        out.append("Prices are estimates until we get quotes from " + " and ".join(plan["needs_quote"]) + ".")
-    others = [f"{p['label']} ${p['summary']['total']:,.0f}" for p in plans if p is not plan]
+        out.append(f"{CATALOG.get(line['item_type'], line['item_type'])}s from {line['vendor']} ({how}), order by {_day(line['order_by'])}.")
+    out.append(f"Everything is in hand by {_day(s['all_arrive_by'])}.")
+    if any(l.get("price_confidence") == "estimate" for l in p["lines"]):
+        out.append("Some prices are estimates until the quotes come back.")
+    others = [f"{LABEL[x['strategy']]} ${x['summary']['total']:,.0f}" for x in plans if x is not p]
     if others:
         out.append("Other options: " + "; ".join(others) + ".")
     return " ".join(out)
 
 
-def describe() -> str:
-    st = _state
-    items = ", ".join(f"{i['qty']} {PRODUCTS[i['type']]['label'].lower()}s" for i in selected_items()) or "no merch yet"
-    budget = f"${float(st['budget']):,.0f} budget" if str(st.get("budget", "")).strip() else "no budget set"
-    step = ["organisation", "merch", "design", "suppliers"][st["step"] - 1]
-    return (f"{st['org']}" + (f", {st['event']}" if st["event"] else "") + f" on {_day(st['date'])}: {items}; {budget}; "
-            f"{st['buffer']}-day buffer. On the {step} step.")
+def describe():
+    o = _project["org"]
+    items = ", ".join(f"{_qty(i) or '?'} {CATALOG.get(i, i).lower()}s" for i in _selected()) or "no merch yet"
+    bits = [o.get("name") or "No organisation yet"]
+    if o.get("headcount"):
+        bits.append(f"{o['headcount']} people")
+    if o.get("date"):
+        bits.append(_day(o["date"]))
+    if o.get("budget"):
+        bits.append(f"${float(o['budget']):,.0f} budget")
+    msgs = _project["suppliers"].get("messages", {})
+    approved = sum(1 for m in msgs.values() if isinstance(m, dict) and m.get("approved"))
+    return ", ".join(bits) + f". Merch: {items}. {approved} quote request{'s' if approved != 1 else ''} approved."

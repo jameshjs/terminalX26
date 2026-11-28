@@ -4,6 +4,7 @@ import "./shell.css";
 import { STEPS, TABS, demoProject, emptyProject, stepStatus, useProject } from "./project.js";
 import { selectedItems } from "./catalog.js";
 import { Button } from "./ui.jsx";
+import { useVoiceBridge } from "./voiceBridge.js";
 
 import OrganisationStep from "../steps/OrganisationStep.jsx";
 import IdeasStep from "../steps/IdeasStep.jsx";
@@ -42,6 +43,7 @@ function parseHash() {
 
 export default function Shell() {
   const [project, update, replace] = useProject();
+  useVoiceBridge(project, update); // VoiceOS edits the same project (voiceBridge.js)
   const [route, setRoute] = useState(parseHash);
   const [lastStep, setLastStep] = useState("organisation");
   const [confirmReset, setConfirmReset] = useState(false);

@@ -846,110 +846,49 @@ async def api_supplier_plan(body: dict[str, Any]) -> Any:
     return result
 
 
-# ---- /plan flow state, shared by the browser and VoiceOS (backend/event_plan.py) ----
-async def _plan_changed(message: str, source: str = "voiceos", client_id: str = "") -> dict[str, Any]:
-    state = event_plan.get_state()
-    await hub.broadcast({"type": "plan_state", "state": state, "message": message,
-                         "source": source, "client_id": client_id})
-    return {"ok": True, "message": message, "state": state}
+# ---- VoiceOS <-> main flow bridge (backend/event_plan.py, frontend/src/shell/voiceBridge.js) ----
+class ProjectSnapshot(BaseModel):
+    project: dict[str, Any]
 
 
-def _plan_call(fn, *args, **kwargs):
+class VoiceAction(BaseModel):
+    action: str
+    args: dict[str, Any] = Field(default_factory=dict)
+
+
+_VOICE_ACTIONS = {
+    "organisation": event_plan.organisation,
+    "event_details": event_plan.event_details,
+    "add_merch": event_plan.add_merch,
+    "remove_merch": event_plan.remove_merch,
+    "show": event_plan.show,
+    "find_suppliers": event_plan.find_suppliers,
+}
+
+
+@app.put("/api/project/snapshot")
+async def api_project_snapshot(req: ProjectSnapshot) -> dict[str, Any]:
+    event_plan.set_snapshot(req.project)
+    return {"ok": True}
+
+
+@app.get("/api/project/summary")
+async def api_project_summary() -> dict[str, Any]:
+    return {"message": event_plan.describe()}
+
+
+@app.post("/api/project/voice")
+async def api_project_voice(req: VoiceAction) -> dict[str, Any]:
+    fn = _VOICE_ACTIONS.get(req.action)
+    if not fn:
+        raise HTTPException(status_code=404, detail=f"Unknown action {req.action}")
     try:
-        return fn(*args, **kwargs)
-    except ValueError as exc:
+        message, ops = fn(**req.args)
+    except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
-class PlanStatePut(BaseModel):
-    state: dict[str, Any]
-    client_id: str = ""
-
-
-class PlanOrganisation(BaseModel):
-    name: str = ""
-    event_name: str = ""
-    use_units: bool = False
-    source: str = "voiceos"
-
-
-class PlanMerch(BaseModel):
-    item: str
-    quantity: int | None = None
-    colour: str = ""
-    selected: bool = True
-    source: str = "voiceos"
-
-
-class PlanEvent(BaseModel):
-    event_date: str = ""
-    budget: float | None = None
-    buffer_days: int | None = None
-    source: str = "voiceos"
-
-
-class PlanStep(BaseModel):
-    step: str
-    source: str = "voiceos"
-
-
-class PlanSuppliers(BaseModel):
-    strategy: str = ""
-    source: str = "voiceos"
-
-
-@app.get("/api/plan/state")
-async def api_plan_state() -> dict[str, Any]:
-    return event_plan.get_state()
-
-
-@app.put("/api/plan/state")
-async def api_plan_state_put(req: PlanStatePut) -> dict[str, Any]:
-    event_plan.replace(req.state)
-    return await _plan_changed("", source="browser", client_id=req.client_id)
-
-
-@app.post("/api/plan/organisation")
-async def api_plan_organisation(req: PlanOrganisation) -> dict[str, Any]:
-    msg = _plan_call(event_plan.set_organisation, req.name, req.event_name, req.use_units)
-    return await _plan_changed(msg, req.source)
-
-
-@app.post("/api/plan/merch")
-async def api_plan_merch(req: PlanMerch) -> dict[str, Any]:
-    msg = _plan_call(event_plan.set_merch, req.item, req.quantity, req.colour, req.selected)
-    return await _plan_changed(msg, req.source)
-
-
-@app.post("/api/plan/event")
-async def api_plan_event(req: PlanEvent) -> dict[str, Any]:
-    msg = _plan_call(event_plan.set_event_details, req.event_date, req.budget, req.buffer_days)
-    return await _plan_changed(msg, req.source)
-
-
-@app.post("/api/plan/step")
-async def api_plan_step(req: PlanStep) -> dict[str, Any]:
-    msg = _plan_call(event_plan.go_to_step, req.step)
-    return await _plan_changed(msg, req.source)
-
-
-@app.post("/api/plan/suppliers")
-async def api_plan_find_suppliers(req: PlanSuppliers) -> dict[str, Any]:
-    msg, result = _plan_call(event_plan.find_suppliers, req.strategy)
-    out = await _plan_changed(msg, req.source)
-    out["result"] = result
-    return out
-
-
-@app.get("/api/plan/summary")
-async def api_plan_summary() -> dict[str, Any]:
-    return {"message": event_plan.describe(), "state": event_plan.get_state()}
-
-
-@app.post("/api/plan/reset")
-async def api_plan_reset(source: str = "voiceos") -> dict[str, Any]:
-    event_plan.reset()
-    return await _plan_changed("Started over with Units.", source)
+    event_plan.apply_ops(ops)
+    await hub.broadcast({"type": "project_ops", "ops": ops, "message": message, "source": "voiceos"})
+    return {"ok": True, "message": message}
 
 
 @app.websocket("/ws")

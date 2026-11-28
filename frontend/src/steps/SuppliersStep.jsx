@@ -109,7 +109,8 @@ export default function SuppliersStep({ project, update }) {
       const r = await fetch("/api/suppliers/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || "The supplier service returned an error.");
-      update("suppliers", { plan: data, plannedFor: inputsKey, strategy: s.strategy || "best_value", searchedAt: new Date().toISOString() });
+      // functional update: keep whatever plan the user (or VoiceOS) picked meanwhile
+      update("suppliers", (cur) => ({ ...cur, plan: data, plannedFor: inputsKey, strategy: cur.strategy || "best_value", searchedAt: new Date().toISOString() }));
     } catch (e) {
       setError(e.message === "Failed to fetch" ? "Couldn't reach the supplier service. Is the backend running?" : e.message);
     } finally {
