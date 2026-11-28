@@ -69,7 +69,7 @@ function SocialArt({ f, project, items, refEl }) {
         return (
           <g key={it.id}>
             <rect x={rowX + i * (tile + gap)} y={rowY} width={tile} height={tile} rx={unit * 2} fill={ink} opacity="0.07" />
-            <MerchArt x={rowX + i * (tile + gap)} y={rowY} width={tile} height={tile} shape={it.shape} color={color}
+            <MerchArt elements={(project.designs[it.id] || {}).elements || []} x={rowX + i * (tile + gap)} y={rowY} width={tile} height={tile} shape={it.shape} color={color}
               area={d.area || it.areas[0]} scale={d.scale || 1} dx={d.dx || 0} dy={d.dy || 0}
               logo={logoFor(logo, isDark(color))} mark={initials(o.name)} accent={brandColor(project, 1)} />
           </g>

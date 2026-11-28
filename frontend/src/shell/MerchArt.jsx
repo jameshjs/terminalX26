@@ -118,6 +118,15 @@ const SHAPES = {
   generic: (c) => <rect x="100" y="100" width="200" height="200" rx="24" fill={c} />,
 };
 
+// Real product photos (frontend/public/mockups). White blanks, so the colour swatch doesn't tint them.
+export const PHOTOS = { tee: "/mockups/tee.jpg", hoodie: "/mockups/hoodie.jpg", cap: "/mockups/cap.webp", bottle: "/mockups/bottle.jpg" };
+const PHOTO_AREAS = {
+  tee: { Front: [132, 112, 136, 136], "Left chest": [226, 118, 40, 40], Back: [132, 112, 136, 136], Sleeve: [292, 130, 26, 26] },
+  hoodie: { Front: [140, 136, 120, 104], "Left chest": [226, 140, 38, 38], Back: [140, 136, 120, 104], Sleeve: [300, 200, 26, 26] },
+  cap: { Front: [152, 120, 96, 72], Side: [240, 150, 40, 40] },
+  bottle: { Side: [152, 160, 96, 96] },
+};
+
 const AREAS = {
   tee: { Front: [150, 130, 100, 100], "Left chest": [222, 112, 40, 40], Back: [150, 120, 100, 110], Sleeve: [300, 102, 28, 28] },
   hoodie: { Front: [150, 140, 100, 90], "Left chest": [224, 120, 38, 38], Back: [150, 120, 100, 110], Sleeve: [302, 110, 26, 26] },
@@ -134,7 +143,7 @@ const AREAS = {
 };
 
 export function printBox(shape, area) {
-  const areas = AREAS[shape] || AREAS.generic;
+  const areas = PHOTO_AREAS[shape] || AREAS[shape] || AREAS.generic;
   return areas[area] || Object.values(areas)[0];
 }
 
@@ -147,7 +156,8 @@ export function isDark(hex) {
 
 const MerchArt = forwardRef(function MerchArt(
   { shape = "generic", color = "#f6f6f4", area, logo, artwork, mark = "VF", accent = "#1f4fd8",
-    scale = 1, dx = 0, dy = 0, showPrintArea = false, onLogoPointerDown, title, className, ...rest },
+    scale = 1, dx = 0, dy = 0, showPrintArea = false, onLogoPointerDown, title, className,
+    elements = [], onElementPointerDown, selectedElement, ...rest },
   ref
 ) {
   const uid = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -156,11 +166,12 @@ const MerchArt = forwardRef(function MerchArt(
   const w = bw * scale, h = bh * scale;
   const x = bx + (bw - w) / 2 + dx, y = by + (bh - h) / 2 + dy;
   const dark = isDark(color);
-  const markInk = dark ? "#f6f6f4" : "#16181c";
+  const markInk = dark && !PHOTOS[shape] ? "#f6f6f4" : "#16181c";
   const shadow = SHADOW[shape];
   const print = artwork || logo;
   // Ink sits in the fabric: multiply on light colours; on dark ones multiply would hide it.
-  const inkStyle = { mixBlendMode: dark ? "normal" : "multiply", opacity: 0.94 };
+  const photo = PHOTOS[shape];
+  const inkStyle = { mixBlendMode: photo || !dark ? "multiply" : "normal", opacity: photo ? 0.92 : 0.94 };
 
   return (
     <svg ref={ref} viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={title || "Merch mockup"} {...rest}>
@@ -180,11 +191,15 @@ const MerchArt = forwardRef(function MerchArt(
           <feComposite in="grain" in2="SourceAlpha" operator="in" />
         </filter>
       </defs>
+      {photo ? (
+        <image href={photo} x="0" y="0" width="400" height="400" preserveAspectRatio="xMidYMid slice" />
+      ) : (<>
       {shadow && <ellipse data-shadow="" cx={shadow[0]} cy={shadow[1]} rx={shadow[2]} ry={shadow[2] * 0.12} fill={`url(#${uid}-shadow)`} />}
       <g stroke={dark ? "#5b5f66" : "rgba(0,0,0,0.18)"} strokeWidth="1.5">{draw(color)}</g>
       {FABRIC.has(shape) && <g opacity="0.14" filter={`url(#${uid}-weave)`} style={{ mixBlendMode: "multiply" }}>{draw("#000")}</g>}
       <g stroke="none">{draw(`url(#${uid}-shade)`)}</g>
       {DETAILS[shape] && <g stroke={dark ? "#fff" : "#000"}>{DETAILS[shape]}</g>}
+      </>)}
       {showPrintArea && (
         <rect data-guide="" x={bx} y={by} width={bw} height={bh} fill="none" stroke={markInk} strokeOpacity="0.45" strokeDasharray="5 4" strokeWidth="1.5" />
       )}
@@ -200,6 +215,21 @@ const MerchArt = forwardRef(function MerchArt(
         )}
         <rect x={x} y={y} width={w} height={h} fill="transparent" />
       </g>
+      {/* Design elements (icons and images from the Design step), positioned from the print area's centre. */}
+      {elements.map((el) => {
+        const size = Math.min(bw, bh) * 0.5 * (el.size || 1);
+        const ex = bx + bw / 2 + (el.ex || 0) - size / 2, ey = by + bh / 2 + (el.ey || 0) - size / 2;
+        return (
+          <g key={el.id} onPointerDown={onElementPointerDown ? (e) => onElementPointerDown(el.id, e) : undefined}
+            style={onElementPointerDown ? { cursor: "grab" } : undefined}>
+            <image href={el.src} x={ex} y={ey} width={size} height={size} preserveAspectRatio="xMidYMid meet" style={inkStyle} />
+            {selectedElement === el.id && showPrintArea && (
+              <rect data-guide="" x={ex} y={ey} width={size} height={size} fill="none" stroke={markInk} strokeOpacity="0.6" strokeDasharray="3 3" />
+            )}
+            <rect x={ex} y={ey} width={size} height={size} fill="transparent" />
+          </g>
+        );
+      })}
     </svg>
   );
 });

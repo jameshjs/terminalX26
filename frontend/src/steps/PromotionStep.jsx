@@ -59,7 +59,7 @@ function EventPoster({ project, items, headline, refEl }) {
         return (
           <g key={it.id}>
             <rect x={startX + i * (tile + gap)} y="346" width={tile} height={tile} rx="12" fill={ink} opacity="0.08" />
-            <MerchArt x={startX + i * (tile + gap)} y="346" width={tile} height={tile} shape={it.shape} color={d.color || GARMENT_COLORS[1].hex}
+            <MerchArt elements={(project.designs[it.id] || {}).elements || []} x={startX + i * (tile + gap)} y="346" width={tile} height={tile} shape={it.shape} color={d.color || GARMENT_COLORS[1].hex}
               area={d.area || it.areas[0]} scale={d.scale || 1} dx={d.dx || 0} dy={d.dy || 0} logo={logo} mark={initials(o.name)} accent={brandColor(project)} />
           </g>
         );

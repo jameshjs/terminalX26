@@ -50,15 +50,34 @@ export function extractColors(dataUrl, max = 5) {
 }
 
 // Turn an uploaded file into a Brand imports entry, and use its colours if the brand has none yet.
-export async function importBrandFile(file, update, { primary = false } = {}) {
-  const dataUrl = await readAsDataUrl(file);
+// Downscale a raster image so large photos fit in browser storage. SVGs are left alone.
+export function downscale(dataUrl, max) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      if (k === 1) return resolve(dataUrl);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/webp", 0.88));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+export async function importBrandFile(file, update, { primary = false, kind, maxSize } = {}) {
   const isImage = file.type.startsWith("image/");
+  let dataUrl = await readAsDataUrl(file);
+  if (isImage && maxSize && file.type !== "image/svg+xml") dataUrl = await downscale(dataUrl, maxSize);
   const colors = isImage ? await extractColors(dataUrl) : [];
   const entry = {
     id: uid(),
     name: file.name,
     type: file.type || "file",
-    kind: /logo/i.test(file.name) || primary ? "Logo" : isImage ? "Art" : "Design file",
+    kind: kind || (/logo/i.test(file.name) || primary ? "Logo" : isImage ? "Art" : "Design file"),
     dataUrl: isImage ? dataUrl : null,
     colors,
     primary,

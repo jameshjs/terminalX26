@@ -63,6 +63,7 @@ Every step and tab reads from and writes to one shared **Event Project**: organi
   - Change the base colour, the print colour, and where the print goes (front, back, sleeve).
   - Ask for creative variations ("make three bolder versions").
 - **Output:** a PNG render of each item and a print-ready flat logo file. Both are saved to the **Assets** tab, and steps 4 and 5 use them.
+- **Design elements:** search open-licence icons (Iconify) and Creative Commons images (Openverse, limited to CC0, public domain and CC BY) and add them to the merch as extra layers. Credits are saved with each design. Not Pinterest or general web images: those are mostly copyrighted and can't be scraped.
 - **Engine:** procedural Three.js models, reusing the existing `mini3d.js` and Hardware studio code. ElevenLabs/Gemini images and Meshy/Tripo/fal.ai can add custom items.
 
 #### Step 4 — Suppliers
