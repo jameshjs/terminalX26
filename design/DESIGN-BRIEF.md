@@ -42,7 +42,7 @@ Products: T-shirt, Hoodie, Sticker, Tote bag, Mug, Cap, Phone case, Poster. Prin
 2D exports: PNG, SVG, PDF. 3D print: materials PLA, PETG, ABS, TPU, Resin; exports STL, 3MF.
 
 ## Dark mode (every screen has a dark twin: `preview/<Name>Dark.html`)
-Same layout, same content, same sizes — only colours change. It is switched in Settings; do not add a toggle to the top bar.
+Same layout, same content, same sizes — only colours change. In the product it is switched in Settings; in the preview pages the top-right Settings button is relabelled Dark mode / Light mode and does the switching.
 | Role | Light | Dark |
 |---|---|---|
 | Ground (page, inputs, selected row) | `#f3f3f1` | `#121314` |
@@ -59,4 +59,4 @@ Same layout, same content, same sizes — only colours change. It is switched in
 Rules: (1) the merch artwork itself does NOT change — a black T-shirt stays black, the graphic keeps its colours, product colours (tote, mug, sand, navy) stay. Only the interface around it flips. (2) Dark garments on the dark stage get a thin `#55585e` outline so their shape stays visible. (3) Interface icons and outlines that were ink become `#f3f3f1`; secondary ones `#a9adb4`. (4) Brand Kit colour swatches show the brand's real colours unchanged; give any swatch close to the panel colour a hairline border. (5) Contrast ≥ 4.5:1 for all text.
 
 ## Venue (beta)
-A fifth tab, **Venue** with a small plain "Beta" label after it (12px, secondary colour, no pill), now follows 3D Print in the top bar of every screen. Venue shows a quick 3D design of the event venue with the drop's branding and merch in place, and what the view looks like from spots inside it. Running example: the Tokyo Jazz Festival venue — a main stage with a backdrop banner carrying the logo, speaker stacks and a lighting truss, a standing crowd area, a merch booth with the black tees and totes hanging on its back wall, and an entrance arch with a banner.
+A fifth tab, **Venue** with a small plain "Beta" label after it (12px, secondary colour, no pill), now follows 3D Print in the top bar of every screen. Venue is meant to show a quick 3D design of the event venue (in the preview it is a drawing, not a live 3D scene) with the drop's branding and merch in place, and what the view looks like from spots inside it. Running example: the Tokyo Jazz Festival venue — a main stage with a backdrop banner carrying the logo, speaker stacks and a lighting truss, a standing crowd area, a merch booth with the black tees and totes hanging on its back wall, and an entrance arch with a banner.

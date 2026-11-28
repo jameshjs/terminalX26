@@ -4,6 +4,30 @@
 
 One VoiceOS-connected designing web app for **2D/3D Posters & Brand Graphics**, **Live Responsive Websites**, **Houses & Interiors**, **Industrial Hardware (CAD & `.STL`)**, and **Concept Cars** — powered by **VoiceOS (MCP)**, **Google Vertex AI (Gemini Design Planner)**, **ElevenLabs Flows Image + TTS**, and optional **Meshy / Tripo3D / fal.ai** 3D mesh reconstruction.
 
+## UI Redesign Preview (Merch Studio)
+
+This repository includes a static, clickable design preview of a new merch-first interface for VoiceForge, in [`design/preview/`](design/preview/). The direction is VoiceForge as a voice-driven merch design studio: you say what you want made, starting from six broad categories on Home (Clothing, Bags and accessories, Stickers and prints, Home and drinkware, 3D printed, Something else). Every screen has a light and a dark version, and the button at the top right of each preview page switches between them.
+
+To view it, open [`design/preview/index.html`](design/preview/index.html) (or `Main.html`) in a browser. No build step or server is needed.
+
+| Screen | What it shows |
+|---|---|
+| Home | "What are we making?", the six starting categories, and the current drop, Tokyo Jazz Festival — Drop 01 |
+| Merch Studio | A large T-shirt mockup with print areas (Front, Back, Left chest, Sleeve), garment colours, graphic size and position, matching products, and PNG / SVG / PDF export |
+| Collections | The Drop 01 collection: T-shirt, hoodie, sticker, tote bag and mug sharing one design, with one item marked for review and a print-ready pack export |
+| Brand Kit | The festival's colours, type and logo versions, where the kit is used, and brand sheet PDF / tokens JSON export |
+| 3D Print | A keychain model with material, print settings, printability checks, and STL / 3MF export |
+| Venue (beta) | An aerial drawing of the festival venue with the drop's branding and merch in place, plus an eye-level view from the crowd |
+
+The visual tokens and layout rules are in [`design/DESIGN-BRIEF.md`](design/DESIGN-BRIEF.md). The principle is restraint: the merch is the focus, with a few clear controls beside it and no dashboard clutter.
+
+Limits of the preview:
+
+- It is a design preview only. Moving between the screens and the light/dark switch work; nothing else does.
+- No merch is designed or exported.
+- The Venue 3D view is a drawing, not a live 3D scene.
+- The application code (`frontend/` and `backend/`) is still the earlier multi-studio app described in the rest of this README. The redesign has not been built into it.
+
 ## System Architecture
 
 ```
