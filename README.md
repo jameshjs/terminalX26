@@ -8,7 +8,7 @@ The current codebase is the VoiceForge OS studio app (VoiceOS MCP, Google Vertex
 
 ## Product design
 
-The product design is the **main flow** (Organisation → Merch ideas → Design → Suppliers → Promotion) plus three tabs (**Brand imports**, **Assets**, **Venue**), described in [`IDEA.md`](./IDEA.md). It has not been built yet.
+The product design is the **main flow** (Organisation → Merch ideas → Design → Suppliers → Promotion) plus three tabs (**Brand imports**, **Assets**, **Venue**), described in [`IDEA.md`](./IDEA.md). The app shell for it is in `frontend/src/shell/`, with one file per step (`frontend/src/steps/`) and per tab (`frontend/src/tabs/`). It runs fully in the browser for now: supplier search shows placeholder rows and nothing is sent.
 
 The earlier design brief and screens in [`design/`](design/) and [`merch-studio/`](merch-studio/) are **superseded** and kept only for reference.
 
@@ -92,7 +92,8 @@ Click **VoiceOS & APIs** in the top-right corner of the web app (or edit `.env` 
 
 The repo deploys as one Render web service from [`render.yaml`](./render.yaml): the `Dockerfile` builds the frontend, then runs the FastAPI backend on Render's `$PORT`.
 
-- **`/`** serves the earlier, superseded screens from [`merch-studio/`](./merch-studio/) until the new design is built. Their **Create** and **Revise** buttons need the merch design service on port 4174, which is not deployed, so on Render they report that the service is not reachable.
+- **`/`** serves the new app: the main flow and the three tabs. Its Merch ideas step can ask Gemini through `/api/merch/ideas` when `GEMINI_API_KEY` or `GOOGLE_API_KEY` is set.
+- **`/studio/`** serves Uzair's static version of the flow from [`merch-studio/`](./merch-studio/).
 - **`/legacy/`** serves the earlier multi-studio app built from `frontend/`.
 - **`/api`**, **`/ws`** and **`/generated`** are the backend, as before.
 

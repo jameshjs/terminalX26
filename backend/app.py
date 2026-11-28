@@ -18,7 +18,7 @@ import time
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -827,20 +827,25 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 app.mount("/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
 
-# The earlier multi-studio app (built from frontend/) lives at /legacy/.
+# The built frontend: the new flow + tabs app at /, and the earlier multi-studio
+# app at /legacy/ (the same bundle picks which one to show from the path).
 if FRONTEND_DIST.exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
     @app.get("/legacy", include_in_schema=False)
     async def legacy_redirect() -> RedirectResponse:
         return RedirectResponse("/legacy/")
 
-    app.mount("/legacy", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="legacy")
+    @app.get("/", include_in_schema=False)
+    @app.get("/legacy/{rest:path}", include_in_schema=False)
+    async def serve_index(rest: str = "") -> FileResponse:
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
 
-# The redesigned UI (merch-studio/) is the site root. Mounted last so the
-# /api, /ws, /generated and /legacy routes above take precedence.
+
+# Uzair's static version of the flow (merch-studio/), kept reachable at /studio/.
 MERCH_STUDIO_DIR = ROOT_DIR / "merch-studio"
 if MERCH_STUDIO_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(MERCH_STUDIO_DIR), html=True), name="merch-studio")
+    app.mount("/studio", StaticFiles(directory=str(MERCH_STUDIO_DIR), html=True), name="studio")
 
 
 def run_server() -> None:

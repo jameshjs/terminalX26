@@ -1,9 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig(({ command }) => ({
-  // The built app is served at /legacy/; the redesigned UI (merch-studio/) is served at /.
-  base: command === "build" ? "/legacy/" : "/",
+export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
@@ -17,4 +15,4 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}));
+});
