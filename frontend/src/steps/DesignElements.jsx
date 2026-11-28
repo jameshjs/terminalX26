@@ -3,8 +3,10 @@
 import React, { useState } from "react";
 import { Button, Note, Segmented } from "../shell/ui.jsx";
 import { uid } from "../shell/project.js";
+import { importBrandFile } from "../shell/colors.js";
 
 const SOURCES = [
+  { id: "brand", name: "Your brand" },
   { id: "icons", name: "Icons" },
   { id: "images", name: "Images" },
 ];
@@ -39,8 +41,25 @@ export function creditLine(el) {
   return `${el.title} by ${el.creator} (${el.license})`;
 }
 
-export default function DesignElements({ elements, onChange, selected, onSelect, inkColor }) {
-  const [source, setSource] = useState("icons");
+// Only third-party elements need credits; the organiser's own uploads don't.
+export function needsCredit(el) {
+  return el.kind === "icon" || el.kind === "image";
+}
+
+// Logos and art from Brand imports, plus Gemini artwork from Assets: the organiser's own material.
+function ownMaterial(project) {
+  const brand = project.brand.imports
+    .filter((i) => i.dataUrl)
+    .map((i) => ({ id: `brand-${i.id}`, title: i.name.replace(/\.[a-z0-9]+$/i, ""), src: i.dataUrl, label: i.kind }));
+  const art = project.assets
+    .filter((a) => a.kind === "artwork" && a.dataUrl)
+    .map((a) => ({ id: `asset-${a.id}`, title: a.title, src: a.dataUrl, label: "Gemini artwork" }));
+  return [...brand, ...art];
+}
+
+export default function DesignElements({ project, update, elements, onChange, selected, onSelect, inkColor }) {
+  const [source, setSource] = useState("brand");
+  const [uploading, setUploading] = useState(false);
   const [q, setQ] = useState("");
   const [state, setState] = useState({ busy: false, results: [], error: "", adding: "" });
 
@@ -69,7 +88,7 @@ export default function DesignElements({ elements, onChange, selected, onSelect,
         id: uid(), kind: r.kind, src, title: r.title, creator: r.creator, license: r.license,
         license_url: r.license_url, source_url: r.source_url,
         // start below the logo, spread sideways when there are several
-        ex: ((elements.length % 3) - 1) * 44, ey: 56, size: r.kind === "icon" ? 0.9 : 1,
+        ...placeNew(), size: r.kind === "icon" ? 0.9 : 1,
       };
       onChange([...elements, el]);
       onSelect(el.id);
@@ -77,6 +96,30 @@ export default function DesignElements({ elements, onChange, selected, onSelect,
       setState((s) => ({ ...s, error: "Couldn't add that one. Try another." }));
     }
     setState((s) => ({ ...s, adding: "" }));
+  };
+
+  const placeNew = () => ({ ex: ((elements.length % 3) - 1) * 44, ey: 56 });
+
+  const addOwn = (m) => {
+    const el = { id: uid(), kind: "own", src: m.src, title: m.title, creator: project.org.name || "Your brand",
+      license: "Your own", license_url: "", source_url: "", size: 1, ...placeNew() };
+    onChange([...elements, el]);
+    onSelect(el.id);
+  };
+
+  const upload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      // Saved to Brand imports as Art (so other items can reuse it) and added to this design.
+      const entry = await importBrandFile(file, update, { kind: "Art", maxSize: 900 });
+      if (entry.dataUrl) addOwn({ src: entry.dataUrl, title: entry.name.replace(/\.[a-z0-9]+$/i, "") });
+    } catch {
+      setState((s) => ({ ...s, error: "Couldn't read that file. Try a PNG, JPG or SVG." }));
+    }
+    setUploading(false);
   };
 
   const setEl = (id, patch) => onChange(elements.map((el) => (el.id === id ? { ...el, ...patch } : el)));
@@ -87,6 +130,28 @@ export default function DesignElements({ elements, onChange, selected, onSelect,
       <span className="vf-label">Design elements</span>
       <Segmented label="Element type" options={SOURCES} value={source}
         onChange={(v) => { setSource(v); setState({ busy: false, results: [], error: "", adding: "" }); }} />
+      {source === "brand" ? (
+        <>
+          {ownMaterial(project).length > 0 ? (
+            <div className="vf-elements-grid" role="list">
+              {ownMaterial(project).map((m) => (
+                <button key={m.id} type="button" role="listitem" className="vf-element-pick" onClick={() => addOwn(m)} title={`Add ${m.title} (${m.label})`}>
+                  <img src={m.src} alt={m.title} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Note>Nothing in Brand imports yet. Upload artwork below, or add files in <a href="#/brand">Brand imports</a>.</Note>
+          )}
+          <label className="vf-btn vf-btn-secondary vf-wide">
+            {uploading ? "Adding…" : "Upload artwork"}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={upload} disabled={uploading} />
+          </label>
+          <Note>Your logos, art and Gemini artwork. Uploads are added here and saved to Brand imports.</Note>
+          {state.error && <Note>{state.error}</Note>}
+        </>
+      ) : (
+      <>
       <form className="vf-elements-search" onSubmit={search}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={60}
           placeholder={source === "icons" ? "e.g. rocket, code, star" : "e.g. city skyline, stars"} aria-label="Search design elements" />
@@ -107,6 +172,8 @@ export default function DesignElements({ elements, onChange, selected, onSelect,
         {source === "icons" ? "Open-source icons from Iconify." : "Creative Commons images from Openverse (CC0, public domain or CC BY)."}{" "}
         All free to print. Credits are saved with the design.
       </Note>
+      </>
+      )}
 
       {elements.length > 0 && (
         <ul className="vf-element-list">

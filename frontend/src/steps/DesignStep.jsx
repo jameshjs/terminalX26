@@ -2,7 +2,7 @@
 import React, { useRef, useState } from "react";
 import { Button, Card, Empty, Note, Segmented } from "../shell/ui.jsx";
 import MerchArt, { exportSvg, isDark } from "../shell/MerchArt.jsx";
-import DesignElements, { creditLine } from "./DesignElements.jsx";
+import DesignElements, { creditLine, needsCredit } from "./DesignElements.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
 
@@ -114,7 +114,7 @@ export default function DesignStep({ project, update }) {
       itemId: item.id,
       step: "design",
       svg: exportSvg(svgRef.current),
-      credits: elements.map(creditLine),
+      credits: elements.filter(needsCredit).map(creditLine),
     });
   };
 
@@ -192,6 +192,8 @@ export default function DesignStep({ project, update }) {
           {art.note && <Note>{art.note}</Note>}
         </div>
         <DesignElements
+          project={project}
+          update={update}
           elements={elements}
           onChange={(next) => set({ elements: next })}
           selected={selectedEl}
