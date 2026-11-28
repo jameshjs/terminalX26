@@ -383,12 +383,15 @@ function Outreach({ project, plan, unsourced, qtyOf, vendors, setMsg, update }) 
       orderBy: r.lines.map((l) => l.order_by).sort()[0],
     }));
     for (const i of unsourced) {
-      out.push({ key: `open-${i.id}`, vendorId: null, name: "", lines: [], itemLines: [itemLine(project, i, qtyOf(i.id))],
-        summary: `${qtyOf(i.id)} ${i.name.toLowerCase()}s`, count: 1, open: i.name });
+      // A recommended vendor that makes this item but doesn't publish prices gets the request directly.
+      const maker = Object.values(vendors).find((v) => v.recommended && v.quote_only?.includes(i.id));
+      out.push({ key: `open-${i.id}`, vendorId: maker?.id || null, name: maker?.name || "", lines: [],
+        itemLines: [itemLine(project, i, qtyOf(i.id))], summary: `${qtyOf(i.id)} ${i.name.toLowerCase()}s`, count: 1,
+        open: maker ? null : i.name, quoteFor: maker ? i.name : null });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan, unsourced.map((i) => i.id).join(), project.designs, project.org]);
+  }, [plan, unsourced.map((i) => i.id).join(), project.designs, project.org, vendors]);
 
   const firstPending = requests.find((r) => !project.suppliers.messages[r.key]?.approved)?.key;
   const [openKey, setOpenKey] = useState(firstPending);
@@ -437,7 +440,7 @@ function Request({ r, project, vendor, neededBy, open, onToggle, setMsg, update 
     <li className={`vf-sup-req ${open ? "open" : ""}`}>
       <button type="button" className="vf-sup-req-head" aria-expanded={open} onClick={onToggle}>
         <span className="vf-sup-req-name">{r.open ? `${r.open}: supplier needed` : r.name}</span>
-        <span className="vf-sup-req-what">{r.summary}{r.orderBy ? ` · order by ${day(r.orderBy)}` : ""}</span>
+        <span className="vf-sup-req-what">{r.summary}{r.quoteFor ? " · price by quote" : ""}{r.orderBy ? ` · order by ${day(r.orderBy)}` : ""}</span>
         <span className={`vf-sup-status ${saved.approved ? "ok" : ""}`}>{saved.approved && <Check size={13} aria-hidden="true" />}{status}</span>
         <ChevronDown className="vf-sup-chev" size={16} aria-hidden="true" />
       </button>
