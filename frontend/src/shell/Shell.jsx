@@ -17,6 +17,7 @@ import PromotionStep from "../steps/PromotionStep.jsx";
 import BrandTab from "../tabs/BrandTab.jsx";
 import AssetsTab from "../tabs/AssetsTab.jsx";
 import VenueTab from "../tabs/VenueTab.jsx";
+import Landing from "../landing/Landing.jsx";
 
 const STEP_VIEWS = {
   organisation: OrganisationStep,
@@ -78,6 +79,7 @@ async function loadDemo(replace, update) {
 
 function parseHash() {
   const h = window.location.hash.replace(/^#\/?/, "");
+  if (!h) return { view: "landing", step: null }; // / and #/ open the landing page
   const [view, id] = h.split("/");
   if (view === "flow" && STEP_VIEWS[id]) return { view: "flow", step: id };
   if (TAB_VIEWS[view]) return { view, step: null };
@@ -183,7 +185,9 @@ export default function Shell() {
         {route.view === "flow" && <Stepper current={currentStep} status={status} />}
       </div>
 
-      {route.view === "flow" ? (
+      {route.view === "landing" ? (
+        <Landing project={project} onDemo={() => { loadDemo(replace, update); window.location.hash = "#/flow/organisation"; }} />
+      ) : route.view === "flow" ? (
         <FlowView step={currentStep} status={status} project={project} {...props} />
       ) : (
         <TabView id={route.view} status={status} {...props} />
