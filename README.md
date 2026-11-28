@@ -75,7 +75,7 @@ If you prefer routing through a specific GCP project and region, also set:
 ## Run the Web App
 
 ```bash
-cd /Users/arjunbehl/Developer/CANtutorial/terminalX26
+cd terminalX26   # the folder you cloned this repository into
 ./start.sh
 ```
 
@@ -87,8 +87,9 @@ In **VoiceOS → Settings → Integrations → Custom Integrations → Add**:
 - **Name:** `VoiceForge OS`
 - **Command:**
   ```
-  /Users/arjunbehl/Developer/CANtutorial/terminalX26/.venv/bin/python /Users/arjunbehl/Developer/CANtutorial/terminalX26/mcp_server.py
+  /path/to/terminalX26/.venv/bin/python /path/to/terminalX26/mcp_server.py
   ```
+  Replace `/path/to/terminalX26` with the full path to your clone.
 
 ## Connect All API Keys (Settings UI or `.env`)
 

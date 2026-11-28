@@ -10,7 +10,8 @@ Control ALL FIVE creation studios by voice from macOS VoiceOS:
 Connect in VoiceOS:
   Settings -> Integrations -> Custom Integrations -> Add
   Command:
-    /Users/arjunbehl/Developer/CANtutorial/terminalX26/.venv/bin/python /Users/arjunbehl/Developer/CANtutorial/terminalX26/mcp_server.py
+    /path/to/terminalX26/.venv/bin/python /path/to/terminalX26/mcp_server.py
+  (replace /path/to/terminalX26 with the full path to your clone)
 """
 
 from __future__ import annotations
