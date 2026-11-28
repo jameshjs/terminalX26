@@ -118,14 +118,21 @@ const SHAPES = {
   generic: (c) => <rect x="100" y="100" width="200" height="200" rx="24" fill={c} />,
 };
 
-// Real product photos (frontend/public/mockups). White blanks, so the colour swatch doesn't tint them.
+// Real product photos (frontend/public/mockups), drawn "slice" into the 400x400 viewBox.
 export const PHOTOS = { tee: "/mockups/tee.jpg", hoodie: "/mockups/hoodie.jpg", cap: "/mockups/cap.webp", bottle: "/mockups/bottle.jpg" };
+// Product cut-outs (white = product) so a colour can tint just the product. The tee has none: the
+// white shirt on a light grey backdrop is too close in tone to cut out, so it stays white.
+const PHOTO_MASKS = { hoodie: "/mockups/hoodie-mask.png", cap: "/mockups/cap-mask.png", bottle: "/mockups/bottle-mask.png" };
+// The colour of each blank in its photo (the bottle is black).
+const PHOTO_BLANK = { tee: "#ffffff", hoodie: "#ffffff", cap: "#ffffff", bottle: "#2b2b2b" };
+// Print areas measured against each photo.
 const PHOTO_AREAS = {
   tee: { Front: [132, 112, 136, 136], "Left chest": [226, 118, 40, 40], Back: [132, 112, 136, 136], Sleeve: [292, 130, 26, 26] },
-  hoodie: { Front: [140, 136, 120, 104], "Left chest": [226, 140, 38, 38], Back: [140, 136, 120, 104], Sleeve: [300, 200, 26, 26] },
-  cap: { Front: [152, 120, 96, 72], Side: [240, 150, 40, 40] },
-  bottle: { Side: [152, 160, 96, 96] },
+  hoodie: { Front: [146, 150, 108, 90], "Left chest": [232, 128, 36, 36], Back: [146, 150, 108, 90], Sleeve: [306, 200, 26, 26] },
+  cap: { Front: [160, 118, 84, 72], Side: [268, 140, 36, 36] },
+  bottle: { Side: [150, 170, 100, 100] },
 };
+const nearWhite = (hex) => /^#?(f[a-f0-9]){3}$/i.test(hex || "");
 
 const AREAS = {
   tee: { Front: [150, 130, 100, 100], "Left chest": [222, 112, 40, 40], Back: [150, 120, 100, 110], Sleeve: [300, 102, 28, 28] },
@@ -165,13 +172,16 @@ const MerchArt = forwardRef(function MerchArt(
   const [bx, by, bw, bh] = printBox(shape, area);
   const w = bw * scale, h = bh * scale;
   const x = bx + (bw - w) / 2 + dx, y = by + (bh - h) / 2 + dy;
-  const dark = isDark(color);
-  const markInk = dark && !PHOTOS[shape] ? "#f6f6f4" : "#16181c";
+  const photo = PHOTOS[shape];
+  // Tint the photo's product with the chosen colour when there's a cut-out and the colour isn't white.
+  const tint = photo && PHOTO_MASKS[shape] && color && !nearWhite(color) ? color : null;
+  const surface = photo ? tint || PHOTO_BLANK[shape] : color;
+  const dark = isDark(surface);
+  const markInk = dark ? "#f6f6f4" : "#16181c";
   const shadow = SHADOW[shape];
   const print = artwork || logo;
   // Ink sits in the fabric: multiply on light colours; on dark ones multiply would hide it.
-  const photo = PHOTOS[shape];
-  const inkStyle = { mixBlendMode: photo || !dark ? "multiply" : "normal", opacity: photo ? 0.92 : 0.94 };
+  const inkStyle = { mixBlendMode: dark ? "normal" : "multiply", opacity: photo ? 0.92 : 0.94 };
 
   return (
     <svg ref={ref} viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={title || "Merch mockup"} {...rest}>
@@ -185,6 +195,11 @@ const MerchArt = forwardRef(function MerchArt(
           <stop offset="0%" stopColor="#000" stopOpacity="0.28" />
           <stop offset="100%" stopColor="#000" stopOpacity="0" />
         </radialGradient>
+        {tint && (
+          <mask id={`${uid}-cut`}>
+            <image href={PHOTO_MASKS[shape]} x="0" y="0" width="400" height="400" preserveAspectRatio="xMidYMid slice" />
+          </mask>
+        )}
         <filter id={`${uid}-weave`} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="noise" />
           <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0" result="grain" />
@@ -192,7 +207,14 @@ const MerchArt = forwardRef(function MerchArt(
         </filter>
       </defs>
       {photo ? (
-        <image href={photo} x="0" y="0" width="400" height="400" preserveAspectRatio="xMidYMid slice" />
+        <>
+          <image href={photo} x="0" y="0" width="400" height="400" preserveAspectRatio="xMidYMid slice" />
+          {tint && (
+            // White blanks take the colour by multiply (keeps the folds); the black bottle by hard-light.
+            <rect x="0" y="0" width="400" height="400" fill={tint} mask={`url(#${uid}-cut)`}
+              style={{ mixBlendMode: PHOTO_BLANK[shape] === "#ffffff" ? "multiply" : "hard-light" }} opacity={PHOTO_BLANK[shape] === "#ffffff" ? 1 : 0.9} />
+          )}
+        </>
       ) : (<>
       {shadow && <ellipse data-shadow="" cx={shadow[0]} cy={shadow[1]} rx={shadow[2]} ry={shadow[2] * 0.12} fill={`url(#${uid}-shadow)`} />}
       <g stroke={dark ? "#5b5f66" : "rgba(0,0,0,0.18)"} strokeWidth="1.5">{draw(color)}</g>
