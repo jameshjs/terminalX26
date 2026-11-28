@@ -147,7 +147,8 @@ export function isDark(hex) {
 
 const MerchArt = forwardRef(function MerchArt(
   { shape = "generic", color = "#f6f6f4", area, logo, artwork, mark = "VF", accent = "#1f4fd8",
-    scale = 1, dx = 0, dy = 0, showPrintArea = false, onLogoPointerDown, title, className, ...rest },
+    scale = 1, dx = 0, dy = 0, showPrintArea = false, onLogoPointerDown, title, className,
+    elements = [], onElementPointerDown, selectedElement, ...rest },
   ref
 ) {
   const uid = "m" + useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -200,6 +201,21 @@ const MerchArt = forwardRef(function MerchArt(
         )}
         <rect x={x} y={y} width={w} height={h} fill="transparent" />
       </g>
+      {/* Design elements (icons and images from the Design step), positioned from the print area's centre. */}
+      {elements.map((el) => {
+        const size = Math.min(bw, bh) * 0.5 * (el.size || 1);
+        const ex = bx + bw / 2 + (el.ex || 0) - size / 2, ey = by + bh / 2 + (el.ey || 0) - size / 2;
+        return (
+          <g key={el.id} onPointerDown={onElementPointerDown ? (e) => onElementPointerDown(el.id, e) : undefined}
+            style={onElementPointerDown ? { cursor: "grab" } : undefined}>
+            <image href={el.src} x={ex} y={ey} width={size} height={size} preserveAspectRatio="xMidYMid meet" style={inkStyle} />
+            {selectedElement === el.id && showPrintArea && (
+              <rect data-guide="" x={ex} y={ey} width={size} height={size} fill="none" stroke={markInk} strokeOpacity="0.6" strokeDasharray="3 3" />
+            )}
+            <rect x={ex} y={ey} width={size} height={size} fill="transparent" />
+          </g>
+        );
+      })}
     </svg>
   );
 });

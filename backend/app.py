@@ -39,6 +39,7 @@ from .planner import execute_plan_steps, is_vertex_configured, plan_with_vertex_
 from .studio_engine import WorkspaceManager
 from . import event_plan
 from .suppliers import load_vendors, solve as plan_suppliers
+from .elements import router as elements_router
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("voiceforge-api")
@@ -979,6 +980,9 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 
 app.mount("/generated", StaticFiles(directory=str(GENERATED_DIR)), name="generated")
+
+# Design step: open-licence icons and images to add to merch (backend/elements.py).
+app.include_router(elements_router)
 
 # The built frontend: the new flow + tabs app at /, and the earlier multi-studio
 # app at /legacy/ (the same bundle picks which one to show from the path).

@@ -56,6 +56,7 @@ export default function AssetsTab({ project, update, title }) {
               <p className="vf-muted">
                 From {stepName(a.step) || a.step}{a.createdAt ? ` · ${new Date(a.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}
               </p>
+              {a.credits?.length > 0 && <p className="vf-muted">Credits: {a.credits.join("; ")}</p>}
               <div className="vf-control-row">
                 <Button variant="secondary" onClick={() => download(a)}>Download</Button>
                 {a.fromBrand ? (

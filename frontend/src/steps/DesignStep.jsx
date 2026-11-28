@@ -1,7 +1,8 @@
 // Step 3: Design. Owner: Arjun (IDEA.md). The 2D stage here is where the 3D model goes.
 import React, { useRef, useState } from "react";
 import { Button, Card, Empty, Note, Segmented } from "../shell/ui.jsx";
-import MerchArt, { exportSvg } from "../shell/MerchArt.jsx";
+import MerchArt, { exportSvg, isDark } from "../shell/MerchArt.jsx";
+import DesignElements, { creditLine } from "./DesignElements.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
 
@@ -29,6 +30,7 @@ export default function DesignStep({ project, update }) {
   const svgRef = useRef(null);
   const drag = useRef(null);
   const [art, setArt] = useState({ busy: false, note: "", hint: "" });
+  const [selectedEl, setSelectedEl] = useState(null);
 
   if (!items.length) {
     return (
@@ -77,13 +79,29 @@ export default function DesignStep({ project, update }) {
     e.preventDefault();
     const p = toSvg(e);
     drag.current = { x: p.x, y: p.y, dx: d.dx, dy: d.dy };
-    e.currentTarget.ownerSVGElement?.parentElement?.setPointerCapture?.(e.pointerId);
+    try { e.currentTarget.ownerSVGElement?.parentElement?.setPointerCapture?.(e.pointerId); } catch { /* drag still works without capture */ }
+  };
+  const elements = d.elements || [];
+  const onElementPointerDown = (id, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = elements.find((x) => x.id === id);
+    if (!el) return;
+    const p = toSvg(e);
+    setSelectedEl(id);
+    drag.current = { element: id, x: p.x, y: p.y, dx: el.ex || 0, dy: el.ey || 0 };
+    try { e.currentTarget.ownerSVGElement?.parentElement?.setPointerCapture?.(e.pointerId); } catch { /* drag still works without capture */ }
   };
   const onPointerMove = (e) => {
     if (!drag.current) return;
     const p = toSvg(e);
-    const clamp = (v) => Math.max(-LIMIT, Math.min(LIMIT, v));
-    set({ dx: clamp(drag.current.dx + p.x - drag.current.x), dy: clamp(drag.current.dy + p.y - drag.current.y) });
+    const clamp = (v) => Math.max(-LIMIT * 1.5, Math.min(LIMIT * 1.5, v));
+    const nx = clamp(drag.current.dx + p.x - drag.current.x), ny = clamp(drag.current.dy + p.y - drag.current.y);
+    if (drag.current.element) {
+      set({ elements: elements.map((el) => (el.id === drag.current.element ? { ...el, ex: nx, ey: ny } : el)) });
+    } else {
+      set({ dx: Math.max(-LIMIT, Math.min(LIMIT, nx)), dy: Math.max(-LIMIT, Math.min(LIMIT, ny)) });
+    }
   };
   const endDrag = () => { drag.current = null; };
 
@@ -96,6 +114,7 @@ export default function DesignStep({ project, update }) {
       itemId: item.id,
       step: "design",
       svg: exportSvg(svgRef.current),
+      credits: elements.map(creditLine),
     });
   };
 
@@ -133,9 +152,12 @@ export default function DesignStep({ project, update }) {
           dy={d.dy}
           showPrintArea
           onLogoPointerDown={onLogoPointerDown}
+          elements={elements}
+          onElementPointerDown={onElementPointerDown}
+          selectedElement={selectedEl}
           title={`${item.name} mockup`}
         />
-        <p className="vf-stage-caption">{item.name} · {d.area}. Drag the logo to move it.</p>
+        <p className="vf-stage-caption">{item.name} · {d.area}. Drag the logo{elements.length ? " or any element" : ""} to move it.</p>
       </div>
 
       <Card title="Adjust" className="vf-studio-controls">
@@ -169,6 +191,13 @@ export default function DesignStep({ project, update }) {
           {d.artwork && <Button variant="plain" onClick={() => set({ artwork: null })}>Use my logo instead</Button>}
           {art.note && <Note>{art.note}</Note>}
         </div>
+        <DesignElements
+          elements={elements}
+          onChange={(next) => set({ elements: next })}
+          selected={selectedEl}
+          onSelect={setSelectedEl}
+          inkColor={isDark(d.color) ? "#f6f6f4" : brandColor(project, 0, "#16181c")}
+        />
         <Button variant="primary" className="vf-wide" onClick={save}>
           {d.saved ? `Save as version ${(d.versions || 0) + 1}` : "Save design"}
         </Button>
