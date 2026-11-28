@@ -122,3 +122,5 @@
   .vf-sup-rows li { grid-template-columns: 1fr auto; }
   .vf-sup-rows li .vf-sup-dim { grid-column: 1; grid-row: 2; }
 }
+.vf-sup-web-note { margin: 0; font-size: 14px; }
+.vf-sup-spec { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 14px/1.6 var(--font); white-space: pre-wrap; }

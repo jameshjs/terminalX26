@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import mimetypes
 import re
 import time
 
@@ -42,6 +43,12 @@ from .suppliers import load_vendors, solve as plan_suppliers
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("voiceforge-api")
+
+# python:3.12-slim (Render) has no /etc/mime.types and Python 3.12's built-in list lacks these,
+# so StaticFiles served the demo's units-logo.webp as application/octet-stream and the browser
+# import dropped it. Register them before any files are served.
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"

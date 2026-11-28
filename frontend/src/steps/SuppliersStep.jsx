@@ -432,9 +432,11 @@ function Request({ r, project, vendor, neededBy, open, onToggle, setMsg, update 
   const approve = () => {
     const now = !saved.approved;
     setMsg(r.key, { approved: now, to, subject, body });
-    if (now) addAsset(update, { kind: "message", title: `Quote request · ${r.name || r.open}`, step: "suppliers", text: `To: ${to}\nSubject: ${subject}\n\n${body}` });
+    if (now) addAsset(update, { kind: "message", title: `${webOnly ? "Online order" : "Quote request"} · ${r.name || r.open}`, step: "suppliers", text: webOnly ? r.itemLines.join("\n") : `To: ${to}\nSubject: ${subject}\n\n${body}` });
   };
-  const status = saved.approved ? "Approved" : "Draft";
+  const webOnly = !!vendor && !vendor.contact?.email && vendor.contact?.order_method === "web";
+  const home = site ? new URL(site).origin : "";
+  const status = saved.approved ? (webOnly ? "Ordered" : "Approved") : webOnly ? "Order online" : "Draft";
 
   return (
     <li className={`vf-sup-req ${open ? "open" : ""}`}>
@@ -445,7 +447,21 @@ function Request({ r, project, vendor, neededBy, open, onToggle, setMsg, update 
         <ChevronDown className="vf-sup-chev" size={16} aria-hidden="true" />
       </button>
 
-      {open && (
+      {open && webOnly && (
+        <div className="vf-sup-req-body">
+          <p className="vf-sup-web-note">{r.name} takes orders on its website, so there's no email to send. Order these there{r.orderBy ? ` by ${day(r.orderBy)}` : ""}:</p>
+          <pre className="vf-sup-spec">{r.itemLines.join("\n")}</pre>
+          <div className="vf-sup-send">
+            <a className="vf-btn vf-btn-primary" href={home} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" /> Order on {r.name.replace(/ Canada$/, "")}</a>
+            <span className="vf-sup-send-links">
+              <button type="button" className="vf-sup-link" onClick={() => copy("spec", r.itemLines.join("\n"))}><Copy size={14} aria-hidden="true" />{copied === "spec" ? "Copied" : "Copy the list"}</button>
+              <button type="button" className="vf-sup-link" onClick={approve}>{saved.approved ? "Mark as not ordered" : "Mark as ordered"}</button>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {open && !webOnly && (
         <div className="vf-sup-req-body">
           <div className="vf-sup-mailhead">
             <label><span>To</span>
