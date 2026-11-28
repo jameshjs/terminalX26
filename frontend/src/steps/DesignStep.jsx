@@ -1,7 +1,7 @@
 // Step 3: Design. Owner: Arjun (IDEA.md). The 2D stage here is where the 3D model goes.
 import React, { useRef, useState } from "react";
 import { Button, Card, Empty, Note, Segmented } from "../shell/ui.jsx";
-import MerchArt, { exportSvg, isDark } from "../shell/MerchArt.jsx";
+import MerchArt, { PHOTOS, exportSvg, isDark } from "../shell/MerchArt.jsx";
 import DesignElements, { creditLine, needsCredit } from "./DesignElements.jsx";
 import { GARMENT_COLORS, selectedItems } from "../shell/catalog.js";
 import { addAsset, brandColor, initials, primaryLogo } from "../shell/project.js";
@@ -30,6 +30,7 @@ export default function DesignStep({ project, update }) {
   const svgRef = useRef(null);
   const drag = useRef(null);
   const [art, setArt] = useState({ busy: false, note: "", hint: "" });
+  const [shot, setShot] = useState({ busy: false, note: "" });
   const [selectedEl, setSelectedEl] = useState(null);
 
   if (!items.length) {
@@ -47,7 +48,7 @@ export default function DesignStep({ project, update }) {
 
   // Gemini artwork for this item (POST /api/merch/artwork). Any failure keeps the logo.
   const generateArtwork = async () => {
-    setArt({ busy: true, note: "" });
+    setArt((a) => ({ ...a, busy: true, note: "" }));
     try {
       const resp = await fetch("/api/merch/artwork", {
         method: "POST",
@@ -66,6 +67,28 @@ export default function DesignStep({ project, update }) {
       setArt((a) => ({ ...a, busy: false, note: "" }));
     } catch {
       setArt((a) => ({ ...a, busy: false, note: "Gemini unavailable, using your logo." }));
+    }
+  };
+  // Gemini photo-real mockup (POST /api/merch/mockup) for items with a product photo. On any failure the
+  // photo mockup above stays as it is.
+  const hasPhoto = Boolean(PHOTOS[item.shape]);
+  const generatePhoto = async () => {
+    setShot({ busy: true, note: "" });
+    try {
+      const resp = await fetch("/api/merch/mockup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item: item.name, color: d.color, area: d.area, eventName: project.org.name, logoDataUrl: d.artwork || logo }),
+        signal: AbortSignal.timeout(150000),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (data.source !== "gemini" || !data.imageDataUrl) throw new Error(data.reason || "fallback");
+      const photo = await shrink(data.imageDataUrl, 900);
+      set({ photo });
+      addAsset(update, { kind: "mockup", title: `${item.name} · Gemini photo mockup`, itemId: item.id, step: "design", dataUrl: photo });
+      setShot({ busy: false, note: "" });
+    } catch {
+      setShot({ busy: false, note: "Gemini unavailable, showing the photo mockup." });
     }
   };
   const colours = [...GARMENT_COLORS, ...project.brand.colors.slice(0, 3).map((hex, i) => ({ id: `brand-${i}`, name: `Brand ${i + 1}`, hex }))];
@@ -158,6 +181,14 @@ export default function DesignStep({ project, update }) {
           title={`${item.name} mockup`}
         />
         <p className="vf-stage-caption">{item.name} · {d.area}. Drag the logo{elements.length ? " or any element" : ""} to move it.</p>
+        {hasPhoto && d.photo && (
+          <figure className="vf-gemini-photo">
+            <img src={d.photo} alt={`${item.name} photo mockup made by Gemini`} />
+            <figcaption>
+              Gemini photo mockup <Button variant="plain" onClick={() => set({ photo: null })}>Remove</Button>
+            </figcaption>
+          </figure>
+        )}
       </div>
 
       <Card title="Adjust" className="vf-studio-controls">
@@ -190,6 +221,12 @@ export default function DesignStep({ project, update }) {
           </Button>
           {d.artwork && <Button variant="plain" onClick={() => set({ artwork: null })}>Use my logo instead</Button>}
           {art.note && <Note>{art.note}</Note>}
+          {hasPhoto && (
+            <Button variant="secondary" className="vf-wide" onClick={generatePhoto} disabled={shot.busy}>
+              {shot.busy ? "Generating photo mockup…" : "Generate photo mockup with Gemini"}
+            </Button>
+          )}
+          {shot.note && <Note>{shot.note}</Note>}
         </div>
         <DesignElements
           project={project}

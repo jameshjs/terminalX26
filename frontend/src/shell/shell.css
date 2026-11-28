@@ -341,3 +341,8 @@ a.vf-event:hover { color: var(--ink) !important; }
 .vf-element-row > span { display: flex; flex-direction: column; min-width: 0; }
 .vf-element-row .vf-strong, .vf-element-row .vf-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vf-element-controls { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Gemini photo mockup shown under the editable mockup in the Design step. */
+.vf-gemini-photo { margin: 16px 0 0; }
+.vf-gemini-photo img { display: block; width: 100%; max-width: 520px; margin: 0 auto; border-radius: var(--radius); border: 1px solid var(--line); }
+.vf-gemini-photo figcaption { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 13px; }

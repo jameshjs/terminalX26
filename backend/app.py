@@ -473,6 +473,26 @@ def _client_ip(request: Request) -> str:
     return (forwarded.split(",")[0].strip() if forwarded else "") or (request.client.host if request.client else "unknown")
 
 
+@app.post("/api/merch/mockup")
+async def merch_mockup(request: Request) -> Any:
+    """Gemini photo-real mockup of one item. Always HTTP 200; source "fallback" means keep the photo mockup."""
+    from .artwork import fallback, generate_mockup
+
+    try:
+        body = await request.json()
+        if not isinstance(body, dict):
+            return fallback("bad_request")
+        now, ip = time.time(), _client_ip(request)
+        recent = [t for t in _ideas_calls.get("mock:" + ip, []) if now - t < _IDEAS_WINDOW]
+        if len(recent) >= _IDEAS_LIMIT:
+            return fallback("rate_limited")
+        _ideas_calls["mock:" + ip] = recent + [now]
+        return await generate_mockup(body)
+    except Exception as exc:  # the demo must never see a 500 from here
+        log.warning("Mockup endpoint error: %s", exc)
+        return fallback("server_error")
+
+
 @app.post("/api/merch/artwork")
 async def merch_artwork(request: Request) -> Any:
     """Gemini-made print artwork for one item. Always HTTP 200; source "fallback" means keep the logo."""

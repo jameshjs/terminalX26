@@ -64,6 +64,19 @@ async def generate_artwork(body: dict[str, Any]) -> dict[str, Any]:
         if len(data) * 3 // 4 <= MAX_LOGO_BYTES:
             parts.insert(0, {"inlineData": {"mimeType": m.group(1), "data": data}})
 
+    return await _generate_image(name, api_key, parts, "Artwork")
+
+
+def _logo_part(body: dict[str, Any]) -> dict[str, Any] | None:
+    m = _DATA_URL.match(body.get("logoDataUrl") or "")
+    if not m:
+        return None
+    data = re.sub(r"\s+", "", m.group(2))
+    return {"inlineData": {"mimeType": m.group(1), "data": data}} if len(data) * 3 // 4 <= MAX_LOGO_BYTES else None
+
+
+async def _generate_image(name: str, api_key: str, parts: list[dict[str, Any]], label: str) -> dict[str, Any]:
+    """Ask each image model in turn; the first image back wins. Never raises."""
     payload = {
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseModalities": ["TEXT", "IMAGE"], "temperature": 0.8},
@@ -79,15 +92,15 @@ async def generate_artwork(body: dict[str, Any]) -> dict[str, Any]:
             try:
                 resp = await client.post(url, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, json=payload)
             except httpx.TimeoutException:
-                log.warning("Artwork: %s timed out, trying the next model", model)
+                log.warning("%s: %s timed out, trying the next model", label, model)
                 last = "timeout"
                 continue
             except Exception as exc:
-                log.warning("Artwork: %s request error: %s", model, exc)
+                log.warning("%s: %s request error: %s", label, model, exc)
                 last = "request_failed"
                 continue
             if not resp.is_success:
-                log.warning("Artwork: %s HTTP %s: %s", model, resp.status_code, resp.text[:200])
+                log.warning("%s: %s HTTP %s: %s", label, model, resp.status_code, resp.text[:200])
                 last = f"http_{resp.status_code}"
                 continue
             try:
@@ -96,9 +109,35 @@ async def generate_artwork(body: dict[str, Any]) -> dict[str, Any]:
                         inline = part.get("inlineData") or part.get("inline_data")
                         if inline and inline.get("data"):
                             mime = inline.get("mimeType") or inline.get("mime_type") or "image/png"
-                            base64.b64decode(inline["data"][:64] + "==", validate=False)
                             return {"imageDataUrl": f"data:{mime};base64,{inline['data']}", "source": "gemini", "model": model}
             except Exception as exc:
-                log.warning("Artwork: %s bad reply: %s", model, exc)
+                log.warning("%s: %s bad reply: %s", label, model, exc)
             last = "no_image"
     return fallback(last)
+
+
+COLOUR_WORDS = {"#ffffff": "white", "#f6f6f4": "white", "#16181c": "black", "#121314": "black", "#1f2a44": "navy"}
+
+
+async def generate_mockup(body: dict[str, Any]) -> dict[str, Any]:
+    """A photo-real product mockup of the item in its colour with the logo printed on it."""
+    provider = _provider()
+    if not provider:
+        return fallback("not_configured")
+    name, _, api_key = provider
+    item = _clean(body.get("item"), 40) or "T-shirt"
+    area = _clean(body.get("area"), 30) or "front"
+    event = _clean(body.get("eventName"), 60)
+    color = body.get("color") if isinstance(body.get("color"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", body.get("color") or "") else "#ffffff"
+    colour = COLOUR_WORDS.get(color.lower(), f"colour {color}")
+    prompt = (
+        f"Photorealistic studio product photo of a blank {colour} {item}"
+        f"{' for ' + event if event else ''}, with the attached logo printed on the {area.lower()}. "
+        "Soft studio lighting, plain light grey background, front view, centred, realistic fabric or material "
+        "texture, the print follows the folds. No people, no extra text or logos, no watermark."
+    )
+    parts: list[dict[str, Any]] = [{"text": prompt}]
+    logo = _logo_part(body)
+    if logo:
+        parts.insert(0, logo)
+    return await _generate_image(name, api_key, parts, "Mockup")
